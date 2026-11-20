@@ -10,11 +10,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Changed
 
+- Target the GPU platform that Harmonize selected (honoring `HARMONIZE_PLATFORM`), falling back to MC/DC's own detection when Harmonize is unavailable, from [@braxtoncuneo]
+
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- Replace `np.searchsorted` in GPU transport code with a portable binary search, so MC/DC's GPU code compiles for AMD GPUs (Numba's HIP target), from [@braxtoncuneo]
 
 ### Security
 
