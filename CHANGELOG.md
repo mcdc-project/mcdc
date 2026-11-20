@@ -8,7 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Added
 
+- Run the GPU regression tests on self-hosted NVIDIA runners (one runner per GPU) for pushes, manual runs, and same-repository pull requests, using the Harmonize release from PyPI (`harmonize-python`), with an install script and optional quiet hours for the runners in `.github/gpu-runner/`, from [@braxtoncuneo]
+
 ### Changed
+
+- Publish the Docker image only from mcdc-project/mcdc, so that pushes to forks no longer fail the publish job, from [@braxtoncuneo]
 
 ### Deprecated
 
