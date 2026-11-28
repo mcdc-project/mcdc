@@ -1,4 +1,8 @@
+# pyright: basic
+
 import numpy as np
+import numba
+import numba_mpi
 
 from mpi4py import MPI
 from numba import (
@@ -374,8 +378,7 @@ def total_weight(bank):
 
     # MPI Allreduce
     buff = np.zeros(1, np.float64)
-    with objmode():
-        MPI.COMM_WORLD.Allreduce(W_local, buff, MPI.SUM)
+    numba_mpi.allreduce(W_local, buff, numba_mpi.Operator.SUM)
     return buff[0]
 
 
@@ -386,6 +389,6 @@ def total_size(bank):
 
     # MPI Allreduce
     buff = np.zeros(1, np.int64)
-    with objmode():
-        MPI.COMM_WORLD.Allreduce(local_size, buff, MPI.SUM)
+    numba_mpi.allreduce(local_size, buff, numba_mpi.Operator.SUM)
+
     return buff[0]
