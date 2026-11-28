@@ -1,7 +1,6 @@
 # pyright: basic
 
 import numpy as np
-import numba
 import numba_mpi
 
 from mpi4py import MPI
@@ -317,17 +316,13 @@ def bank_rebalance(simulation):
 def bank_scanning(bank, simulation):
     N_local = get_bank_size(bank)
 
-    # Starting index
-    buff = np.zeros(1, dtype=np.int64)
-    with objmode():
-        MPI.COMM_WORLD.Exscan(np.array([N_local]), buff, MPI.SUM)
-    idx_start = buff[0]
-
-    # Global size
-    buff[0] += N_local
-    with objmode():
-        MPI.COMM_WORLD.Bcast(buff, simulation["mpi_size"] - 1)
-    N_global = buff[0]
+    rank = simulation["mpi_rank"]
+    size = simulation["mpi_size"]
+    counts = np.zeros(size, np.int64)
+    numba_mpi.allgather(np.array([N_local]), counts, 1)
+    # Starting index and global count
+    idx_start = counts[:rank].sum()
+    N_global = counts.sum()
 
     return idx_start, N_local, N_global
 
