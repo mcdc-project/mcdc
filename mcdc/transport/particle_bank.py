@@ -174,8 +174,7 @@ def manage_particle_banks(simulation):
     # TIMER: bank management
     time_start = 0.0
     if master:
-        with objmode(time_start="float64"):
-            time_start = MPI.Wtime()
+        time_start = numba_mpi.wtime()
     time_spent = -time_start
 
     # Reset source bank
@@ -215,8 +214,7 @@ def manage_particle_banks(simulation):
     # TIMER: bank management
     time_end = 0.0
     if master:
-        with objmode(time_end="float64"):
-            time_end = MPI.Wtime()
+        time_end = numba_mpi.wtime()
     time_spent += time_end
     if master:
         simulation["runtime_bank_management"] += time_spent
