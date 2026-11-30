@@ -4,8 +4,6 @@ from numpy.typing import NDArray
 
 ####
 
-import mcdc.object_.distribution as distribution
-
 from mcdc.constant import (
     ELECTRON_REACTION_BREMSSTRAHLUNG,
     ELECTRON_REACTION_EXCITATION,
@@ -154,7 +152,7 @@ class ElectronReactionIonization(ElectronReactionBase):
             text += f"    - Subshell {i+1}\n"
             text += f"      - XS: DataTable [ID: {self.subshell_xs[i].ID}]\n"
             product = self.subshell_product[i]
-            text += f"      - Secondary electron spectrum: {distribution.decode_type(product.type)} [ID: {product.ID}]\n"
+            text += f"      - Secondary electron spectrum: {product.label} [ID: {product.ID}]\n"
         return text
 
 
@@ -241,7 +239,7 @@ class ElectronReactionElasticScattering(ElectronReactionBase):
         text = super().__repr__()
         text += f"  - Mu cut: {self.mu_cut}\n"
         text += f"  - Large angle XS: DataTable [ID: {self.xs_large.ID}]\n"
-        text += f"  - Scattering cosine: {distribution.decode_type(self.mu.type)} [ID: {self.mu.ID}]\n"
+        text += f"  - Scattering cosine: {self.mu.label} [ID: {self.mu.ID}]\n"
         return text
 
 
@@ -291,7 +289,7 @@ class ElectronReactionBremsstrahlung(ElectronReactionBase):
     def __repr__(self):
         text = super().__repr__()
         text += f"  - Energy loss: DataTable [ID: {self.eloss.ID}]\n"
-        text += f"  - Photon energy: {distribution.decode_type(self.photon_energy.type)} [ID: {self.photon_energy.ID}]\n"
+        text += f"  - Photon energy: {self.photon_energy.label} [ID: {self.photon_energy.ID}]\n"
         return text
 
 

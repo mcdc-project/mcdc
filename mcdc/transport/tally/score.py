@@ -15,9 +15,8 @@ from mcdc.constant import (
     COINCIDENCE_TOLERANCE,
     COINCIDENCE_TOLERANCE_TIME,
     INF,
-    NEUTRON_REACTION_CAPTURE,
     NEUTRON_REACTION_FISSION,
-    NEUTRON_REACTION_TOTAL,
+    PARTICLE_NEUTRON,
     SCORE_FLUX,
     SCORE_DENSITY,
     SCORE_COLLISION,
@@ -438,15 +437,14 @@ def tracklength(particle_container, distance, tally, simulation, data):
                 speed = physics.particle_speed(particle_container, simulation, data)
                 score = flux / speed
             elif score_type == SCORE_COLLISION:
-                score = flux * physics.macro_xs(
-                    NEUTRON_REACTION_TOTAL, particle_container, simulation, data
-                )
+                score = flux * physics.total_xs(particle_container, simulation, data)
             elif score_type == SCORE_CAPTURE:
-                score = flux * physics.macro_xs(
-                    NEUTRON_REACTION_CAPTURE, particle_container, simulation, data
-                )
-            elif score_type == SCORE_FISSION:
-                score = flux * physics.macro_xs(
+                score = flux * physics.capture_xs(particle_container, simulation, data)
+            elif (
+                score_type == SCORE_FISSION
+                and particle["particle_type"] == PARTICLE_NEUTRON
+            ):
+                score = flux * physics.neutron.macro_xs(
                     NEUTRON_REACTION_FISSION, particle_container, simulation, data
                 )
             util.atomic_add(data, idx_base + i_score, score)

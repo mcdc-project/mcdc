@@ -72,19 +72,6 @@ class PhotonReactionBase(MCDCPolymorphic):
         return text
 
 
-def decode_type(type_):
-    """Return the display name for a packed photon reaction code."""
-
-    if type_ == PHOTON_REACTION_COHERENT_SCATTERING:
-        return "Photon coherent (Rayleigh) scattering"
-    elif type_ == PHOTON_REACTION_INCOHERENT_SCATTERING:
-        return "Photon incoherent (Compton) scattering"
-    elif type_ == PHOTON_REACTION_PHOTOELECTRIC:
-        return "Photon photoelectric absorption"
-    elif type_ == PHOTON_REACTION_PAIR_PRODUCTION:
-        return "Photon pair production"
-
-
 # ======================================================================================
 # Coherent (Rayleigh) scattering
 # ======================================================================================

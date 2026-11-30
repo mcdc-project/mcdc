@@ -13,7 +13,7 @@ from mcdc.constant import (
     PROTON_REACTION_CAPTURE,
     PROTON_REACTION_INELASTIC_SCATTERING,
     REFERENCE_FRAME_COM,
-    REFERENCE_FRAME_LAB,
+    REFERENCE_FRAME_TYPE_BY_NAME,
     PARTICLE_NEUTRON,
     PARTICLE_PROTON,
     PARTICLE_ANY,
@@ -81,15 +81,6 @@ class ProtonReactionBase(MCDCPolymorphic):
         return text
 
 
-def decode_type(type_):
-    if type_ == PROTON_REACTION_ELASTIC_SCATTERING:
-        return "Proton elastic scattering"
-    elif type_ == PROTON_REACTION_INELASTIC_SCATTERING:
-        return "Proton inelastic scattering"
-    elif type_ == PROTON_REACTION_CAPTURE:
-        return "Proton capture"
-
-
 # ======================================================================================
 # Proton elastic scattering
 # ======================================================================================
@@ -127,7 +118,6 @@ class ProtonReactionElasticScattering(ProtonReactionBase):
         text += f"  - mu: {self.mu_table}\n"
         text += f"  - sub_type: {self.sub_type}\n"
         text += f"  - sub_ID: {self.sub_ID}\n"
-        # text += f"  - Scattering cosine: {distribution.decode_type(self.mu_table.type)} [ID: {self.mu_table.ID}]\n"
         return text
 
 
@@ -323,11 +313,8 @@ def set_basic_properties(h5_group):
     MT = int(h5_group.attrs["MT"][()])
     xs = h5_group["xs"][()]
     xs_offset = h5_group["xs"].attrs["offset"]
-    reference_frame = h5_group["reference_frame"][()].decode("utf-8")
-    if reference_frame == "LAB":
-        reference_frame = REFERENCE_FRAME_LAB
-    elif reference_frame == "COM":
-        reference_frame = REFERENCE_FRAME_COM
+    frame = text(h5_group["reference_frame"][()])
+    reference_frame = REFERENCE_FRAME_TYPE_BY_NAME.get(frame, frame)
     # Q-values are in MeV, transport uses eV
     q_value = h5_group["Q-value"][()] * 1e6
     return MT, xs, xs_offset, reference_frame, q_value
@@ -338,12 +325,8 @@ def set_secondary_product(h5_group, simulation):
     # Read product identity, count, and emission frame.
     zap = int(h5_group.attrs["ZAP"])
     multiplicity = int(h5_group.attrs.get("multiplicity", 1))
-    reference_frame = h5_group.attrs.get("reference_frame", "LAB")
-    if isinstance(reference_frame, bytes):
-        reference_frame = reference_frame.decode("utf-8")
-    reference_frame = (
-        REFERENCE_FRAME_LAB if reference_frame == "LAB" else REFERENCE_FRAME_COM
-    )
+    frame = text(h5_group.attrs.get("reference_frame", "LAB"))
+    reference_frame = REFERENCE_FRAME_TYPE_BY_NAME.get(frame, REFERENCE_FRAME_COM)
 
     # Load the single outgoing-energy spectrum.
     if "kalbach_mann" in h5_group:

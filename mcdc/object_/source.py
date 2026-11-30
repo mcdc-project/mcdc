@@ -10,6 +10,7 @@ from typing import Annotated, Sequence
 
 from mcdc.constant import (
     PARTICLE_NEUTRON,
+    PARTICLE_TYPE_BY_NAME,
     PI,
 )
 from mcdc.object_.base import MCDCObject
@@ -21,7 +22,6 @@ from mcdc.object_.distribution import (
 from mcdc.object_.util import (
     initialize_motion,
     move_object,
-    parse_particle_type,
     decode_particle_type,
 )
 from mcdc.print_ import print_error
@@ -591,8 +591,8 @@ class Source(MCDCObject):
 
         # Particle type
         try:
-            self.particle_type = parse_particle_type(particle_type)
-        except ValueError:
+            self.particle_type = PARTICLE_TYPE_BY_NAME[particle_type]
+        except (KeyError, TypeError):
             print_error(rf"Unsupported particle types: {particle_type}")
 
         # Initialize stationary source motion.

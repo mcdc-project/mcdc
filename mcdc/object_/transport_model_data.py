@@ -8,18 +8,12 @@ from numpy.typing import ArrayLike, NDArray
 from mcdc.constant import (
     NEUTRON_MULTIGROUP_ENERGY_MIDPOINT,
     NEUTRON_MULTIGROUP_ENERGY_MIDPOINT_LOG,
-    NEUTRON_MULTIGROUP_ENERGY_UNIFORM,
+    NEUTRON_MULTIGROUP_ENERGY_TYPE_BY_NAME,
     NEUTRON_MULTIGROUP_ENERGY_UNIFORM_LOG,
 )
 from mcdc.object_.base import MCDCObject
 from mcdc.print_ import print_1d_array, print_error
 
-_NEUTRON_MULTIGROUP_ENERGY_REPRESENTATIONS = {
-    "midpoint": NEUTRON_MULTIGROUP_ENERGY_MIDPOINT,
-    "log_midpoint": NEUTRON_MULTIGROUP_ENERGY_MIDPOINT_LOG,
-    "uniform": NEUTRON_MULTIGROUP_ENERGY_UNIFORM,
-    "log_uniform": NEUTRON_MULTIGROUP_ENERGY_UNIFORM_LOG,
-}
 _NEUTRON_MULTIGROUP_LOG_ENERGY_REPRESENTATIONS = {
     NEUTRON_MULTIGROUP_ENERGY_MIDPOINT_LOG,
     NEUTRON_MULTIGROUP_ENERGY_UNIFORM_LOG,
@@ -442,18 +436,18 @@ def _validate_decay_rate(array) -> None:
 def _resolve_energy_representation(policy) -> int:
     """Resolve a public reconstruction policy name or integer code."""
     if isinstance(policy, str):
-        if policy not in _NEUTRON_MULTIGROUP_ENERGY_REPRESENTATIONS:
-            expected = ", ".join(_NEUTRON_MULTIGROUP_ENERGY_REPRESENTATIONS)
+        if policy not in NEUTRON_MULTIGROUP_ENERGY_TYPE_BY_NAME:
+            expected = ", ".join(NEUTRON_MULTIGROUP_ENERGY_TYPE_BY_NAME)
             print_error(
                 f"Unknown NeutronMultigroupData energy representation {policy!r}. "
                 f"Expected one of: {expected}."
             )
-        return _NEUTRON_MULTIGROUP_ENERGY_REPRESENTATIONS[policy]
+        return NEUTRON_MULTIGROUP_ENERGY_TYPE_BY_NAME[policy]
 
     if (
         not isinstance(policy, (bool, np.bool_))
         and isinstance(policy, (int, np.integer))
-        and policy in _NEUTRON_MULTIGROUP_ENERGY_REPRESENTATIONS.values()
+        and policy in NEUTRON_MULTIGROUP_ENERGY_TYPE_BY_NAME.values()
     ):
         return int(policy)
 

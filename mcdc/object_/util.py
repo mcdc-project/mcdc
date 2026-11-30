@@ -9,15 +9,13 @@ from numpy.typing import NDArray
 
 from mcdc.constant import (
     INF,
-    REFERENCE_FRAME_COM,
-    REFERENCE_FRAME_LAB,
+    REFERENCE_FRAME_DISPLAY_NAME_BY_TYPE,
     INTERPOLATION_HISTOGRAM,
     INTERPOLATION_LINEAR,
     INTERPOLATION_SEMILOGX,
     INTERPOLATION_SEMILOGY,
     INTERPOLATION_LOG,
     PARTICLE_ANY,
-    PARTICLE_TYPE_BY_NAME,
     PARTICLE_TYPE_NAME_PAIRS,
 )
 from mcdc.print_ import print_error
@@ -25,13 +23,6 @@ from mcdc.print_ import print_error
 # ======================================================================================
 # Particle naming and conversion
 # ======================================================================================
-
-
-def parse_particle_type(name: str) -> int:
-    """Convert a concrete species name to its code, excluding wildcards."""
-    if not isinstance(name, str) or name not in PARTICLE_TYPE_BY_NAME:
-        raise ValueError(f"Unsupported particle type: {name}")
-    return PARTICLE_TYPE_BY_NAME[name]
 
 
 def decode_particle_type(type_, default=None):
@@ -51,10 +42,7 @@ def decode_particle_type(type_, default=None):
 
 def decode_reference_frame(type_):
     """Return the display name for a packed reaction reference-frame code."""
-    if type_ == REFERENCE_FRAME_LAB:
-        return "Laboratory"
-    if type_ == REFERENCE_FRAME_COM:
-        return "Center of mass"
+    return REFERENCE_FRAME_DISPLAY_NAME_BY_TYPE.get(type_)
 
 
 # ======================================================================================

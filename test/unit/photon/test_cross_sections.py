@@ -7,9 +7,14 @@ physics against the hand-built flat-data buffer that the object model replaced.
 import numpy as np
 import pytest
 
+import mcdc
 import mcdc.transport.physics.photon.native as native
 
+from mcdc.transport.tally.score import tracklength
 from mcdc.constant import (
+    PARTICLE_ELECTRON,
+    PARTICLE_PHOTON,
+    PARTICLE_POSITRON,
     PHOTON_REACTION_COHERENT_SCATTERING,
     PHOTON_REACTION_INCOHERENT_SCATTERING,
     PHOTON_REACTION_PAIR_PRODUCTION,
@@ -28,6 +33,27 @@ E_NO_PAIR = 1.0e6
 
 def _macro(simulation, data, reaction_type, E):
     return native.macro_xs(reaction_type, make_photon(E), simulation, data)
+
+
+def test_mixed_particle_tracklength_scores(coupled_model):
+    tally = mcdc.Tally(scores=["collision", "capture", "fission"])
+    simulation, data = coupled_model(tallies=[tally])
+    packed_tally = simulation["tallies"][tally.ID]
+    start = packed_tally["bin_offset"]
+    bins = data[start : start + 3]
+
+    # At unit density the four photon channels sum to 15 / cm. The electron
+    # library contains only bremsstrahlung, with a cross section of 1 / cm.
+    particle = make_photon(E_ALL_OPEN, weight=2.0)
+    for species, total in (
+        (PARTICLE_PHOTON, 15.0),
+        (PARTICLE_ELECTRON, 1.0),
+        (PARTICLE_POSITRON, 1.0),
+    ):
+        particle[0]["particle_type"] = species
+        before = bins.copy()
+        tracklength(particle, 3.0, packed_tally, simulation, data)
+        np.testing.assert_allclose(bins - before, [6.0 * total, 0.0, 0.0])
 
 
 def test_total_is_sum_of_four_channels(photon_model):

@@ -304,7 +304,7 @@ def write_electron_bremsstrahlung(path, brems_spectrum=False, atomic_number=82):
 def coupled_model(tmp_path, monkeypatch, prepare_simulation):
     """A one-element material with photon and electron transport both active."""
 
-    def build(density=1.0, brems_spectrum=False, edit=None, **library):
+    def build(density=1.0, brems_spectrum=False, edit=None, tallies=(), **library):
         write_photon_library(tmp_path / "photon-X.h5", **library)
         write_electron_bremsstrahlung(
             tmp_path / "electron-X.h5", brems_spectrum, library.get("atomic_number", 82)
@@ -322,7 +322,7 @@ def coupled_model(tmp_path, monkeypatch, prepare_simulation):
             simulation.settings.electron_transport.active = True
 
         simulation_container, data = prepare_simulation(
-            cells=[cell], configure=configure
+            cells=[cell], tallies=tallies, configure=configure
         )
         return simulation_container[0], data
 
