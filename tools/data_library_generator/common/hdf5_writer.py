@@ -17,6 +17,7 @@ from pathlib import Path
 import os
 import shutil
 import tempfile
+import warnings
 
 import h5py
 import numpy as np
@@ -30,6 +31,7 @@ FORMAT = "mcdc-data"
 VERSION = "0.1.0"
 INTERPOLATION_LAWS = {"histogram", "linear", "semilog-x", "semilog-y", "log"}
 PROBABILITY_TOLERANCE = 1.0e-6
+PROBABILITY_ACCEPTANCE_TOLERANCE = 1.0e-5
 SOURCE_FIELDS = (
     "title",
     "version",
@@ -41,6 +43,10 @@ SOURCE_FIELDS = (
     "processing-date",
 )
 SOURCE_UNITS = {"temperature": "K", "kT": "eV"}
+
+
+class ProbabilityNormalizationWarning(UserWarning):
+    """Accepted probability mass outside the silent source-precision tolerance."""
 
 
 class ProbabilityTableError(ValueError):
@@ -396,17 +402,61 @@ def _pdf_arrays(value, pdf, laws=None, boundaries=None):
 
 
 def _check_probability_mass(mass):
-    """Require unit total mass within the absolute source-precision tolerance.
+    """Validate total mass and return a note for an accepted discrepancy.
 
-    Validation never rescales the source values. The same tolerance applies
-    to a standalone PDF, a discrete PMF, their combined mixed probability,
-    and every individual PDF in a packed collection.
+    Absolute error up to PROBABILITY_TOLERANCE is accepted silently; error
+    above it through PROBABILITY_ACCEPTANCE_TOLERANCE produces a note.
+    Nonfinite mass or larger errors are rejected. This check never rescales
+    source values and has no side effects, so collections can finish all
+    validation before writing comments or emitting warnings.
     """
-    if not np.isfinite(mass) or abs(mass - 1.0) > PROBABILITY_TOLERANCE:
+    deviation = abs(mass - 1.0)
+    if not np.isfinite(mass) or not (
+        1.0 - PROBABILITY_ACCEPTANCE_TOLERANCE
+        <= mass
+        <= 1.0 + PROBABILITY_ACCEPTANCE_TOLERANCE
+    ):
         raise ValueError(
             f"Total probability {mass:.16g} must equal one within "
-            f"{PROBABILITY_TOLERANCE:g}"
+            f"{PROBABILITY_ACCEPTANCE_TOLERANCE:g}"
         )
+    if not 1.0 - PROBABILITY_TOLERANCE <= mass <= 1.0 + PROBABILITY_TOLERANCE:
+        return (
+            f"Total probability {mass:.16g}; absolute deviation from unity "
+            f"{deviation:.9g} exceeds {PROBABILITY_TOLERANCE:g} but is within "
+            f"{PROBABILITY_ACCEPTANCE_TOLERANCE:g}. Source probability values retained."
+        )
+    return None
+
+
+def _record_probability_notes(group, notes, *, grid=None, grid_unit=None):
+    """Append normalization comments and emit warnings after validation succeeds.
+
+    Notes pair an optional zero-based packed-table index with the discrepancy
+    description. A MultiTable supplies its grid to identify the corresponding
+    coordinate and unit. The affected group's scalar string ``comments``
+    attribute retains every note, including across reopening the file.
+    """
+    comments = []
+    for index, note in notes:
+        location = "Normalization warning"
+        if index is not None:
+            location += f", table {index}"
+            if grid is not None:
+                location += f" (grid[{index}] = {grid[index]:.16g}"
+                if grid_unit:
+                    location += f" {grid_unit}"
+                location += ")"
+        comments.append(f"{location}: {note}")
+    if comments:
+        previous = group.attrs.get("comments", "")
+        group.attrs["comments"] = "\n".join(([previous] if previous else []) + comments)
+        for comment in comments:
+            warnings.warn(
+                f"{group.file.filename}:{group.name}: {comment}",
+                ProbabilityNormalizationWarning,
+                stacklevel=3,
+            )
 
 
 def pdf_table(group, values, pdf, law="linear", unit="eV"):
@@ -439,8 +489,9 @@ def pdf_table(group, values, pdf, law="linear", unit="eV"):
     Writes ``type = table``, ``value``, ``pdf``, and a single-region
     ``interpolation`` group. The caller supplies correctly converted,
     normalized data. The shared validator checks the density's integral
-    under its interpolation law against ``PROBABILITY_TOLERANCE`` before
-    writing. Source values are preserved; no CDF is written.
+    under its interpolation law before writing. Accepted discrepancies above
+    ``PROBABILITY_TOLERANCE`` emit a warning and are recorded in ``comments``.
+    Source values are preserved; no CDF is written.
     """
     distribution_table(group, values, pdf, laws=[law], unit=unit)
 
@@ -466,8 +517,10 @@ def distribution_table(
     by the reader. Discrete coordinates carry the same unit as PDF coordinates;
     probability masses are dimensionless. Coordinates, probabilities,
     interpolation domains, and combined normalization are validated before
-    writing. ``PROBABILITY_TOLERANCE`` is an absolute tolerance about one;
-    invalid input raises ValueError without creating datasets or attributes.
+    writing. Absolute normalization error up to ``PROBABILITY_TOLERANCE`` is
+    accepted silently; larger errors through ``PROBABILITY_ACCEPTANCE_TOLERANCE``
+    emit a warning and are recorded in the scalar string ``comments`` attribute.
+    Invalid input raises ValueError without creating datasets or attributes.
     """
     continuous, discrete = value is not None, discrete_value is not None
     if (
@@ -487,7 +540,7 @@ def distribution_table(
         discrete_value, pmf = _pmf_arrays(discrete_value, pmf)
         with np.errstate(over="ignore"):
             mass += float(np.sum(pmf))
-    _check_probability_mass(mass)
+    note = _check_probability_mass(mass)
     group.attrs["type"] = "table"
     if continuous:
         quantity(group, "value", value, unit)
@@ -496,6 +549,7 @@ def distribution_table(
     if discrete:
         quantity(group, "discrete-value", discrete_value, unit)
         quantity(group, "pmf", pmf)
+    _record_probability_notes(group, [(None, note)] if note else [])
 
 
 # ======================================================================================
@@ -536,7 +590,9 @@ def pdf_tables(group, tables, unit="eV"):
     The parent distribution and file publication remain the caller's
     responsibility.
     """
-    _write_pdf_arrays(group, _packed_pdf_arrays(tables, path=group.name), unit)
+    arrays, notes = _packed_pdf_arrays(tables, path=group.name)
+    _write_pdf_arrays(group, arrays, unit)
+    _record_probability_notes(group, notes)
 
 
 def _pmf_arrays(value, pmf):
@@ -581,6 +637,7 @@ def _packed_pdf_arrays(tables, discrete_value=None, pmf=None, *, path=None):
         [],
     )
     offsets, rule_offsets, mass_offsets = [0], [0], [0]
+    notes = []
     for index, (table, d, m) in enumerate(zip(tables, ds, ps)):
         try:
             mass = 0.0
@@ -602,7 +659,9 @@ def _packed_pdf_arrays(tables, discrete_value=None, pmf=None, *, path=None):
                 d, m = _pmf_arrays(d, m)
                 with np.errstate(over="ignore"):
                     mass += float(np.sum(m))
-            _check_probability_mass(mass)
+            note = _check_probability_mass(mass)
+            if note:
+                notes.append((index, note))
         except ValueError as error:
             raise ProbabilityTableError(index, error, path) from error
         values.append(value)
@@ -634,7 +693,7 @@ def _packed_pdf_arrays(tables, discrete_value=None, pmf=None, *, path=None):
                 "pmf": np.concatenate(masses),
             }
         )
-    return arrays
+    return arrays, notes
 
 
 def _write_pdf_arrays(group, arrays, unit):
@@ -705,7 +764,7 @@ def multi_table(
     ):
         raise ValueError(f"{group.name}: invalid multi-table grid or table count")
     laws, boundaries = _incident_interpolation_arrays(grid, laws, boundaries)
-    arrays = _packed_pdf_arrays(tables, discrete_value, pmf, path=group.name)
+    arrays, notes = _packed_pdf_arrays(tables, discrete_value, pmf, path=group.name)
     if "discrete-offsets" in arrays:
         counts = np.diff(arrays["discrete-offsets"])
         region = 0
@@ -724,6 +783,7 @@ def multi_table(
     quantity(group, "grid", grid, grid_unit)
     interpolation(group, len(grid), laws, boundaries)
     _write_pdf_arrays(group.create_group("tables"), arrays, unit)
+    _record_probability_notes(group, notes, grid=grid, grid_unit=grid_unit)
 
 
 # ======================================================================================

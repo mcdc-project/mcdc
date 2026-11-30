@@ -35,6 +35,7 @@ from data_library_generator.common.batch import (
     ConversionErrors,
     ace_input_directory,
     add_keep_going_option,
+    mpi_configuration,
 )
 from data_library_generator.common.hdf5_writer import (
     atomic_file,
@@ -149,7 +150,7 @@ def main():
         help="Label ACE source provenance; default: recognize the header or use unknown",
     )
     add_keep_going_option(parser)
-    args = parser.parse_args()
+    args, comm, rank, size = mpi_configuration(parser)
 
     # Validate configured directories and create the output location
     if not os.getenv("MCDC_LIB"):
@@ -163,10 +164,16 @@ def main():
         if args.ace_files
         else sorted(path for path in ace_dir.iterdir() if path.is_file())
     )
-    # Process inputs sequentially and attach filenames to reported conversion errors
-    print(f"ACE directory: {ace_dir}\nOutput directory: {output_dir}\n")
-    failures = ConversionErrors(parser, keep_going=args.keep_going)
-    progress = tqdm(paths, disable=args.verbose, unit="file")
+    # Each rank converts its own files; rank 0 displays its progress.
+    if rank == 0:
+        print(f"ACE directory: {ace_dir}\nOutput directory: {output_dir}\n")
+    failures = ConversionErrors(parser, keep_going=args.keep_going, comm=comm)
+    progress = tqdm(
+        paths[rank::size],
+        disable=args.verbose or rank != 0,
+        desc="Rank 0" if size > 1 else None,
+        unit="file",
+    )
     for path in progress:
         progress.set_postfix_str(path.name)
         try:
@@ -174,7 +181,7 @@ def main():
                 path,
                 output_dir,
                 args.rewrite,
-                args.verbose,
+                args.verbose and rank == 0,
                 source_library=args.source_library,
             )
         except (ValueError, OSError) as error:

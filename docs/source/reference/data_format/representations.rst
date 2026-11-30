@@ -170,7 +170,9 @@ Probability table
 
 At least one coordinate/probability pair is required.
 Coordinates and probabilities are finite, and probabilities are nonnegative.
-The PMF sum plus the PDF integral, evaluated under its interpolation laws, differs from one by at most :math:`10^{-6}`.
+The PMF sum plus the PDF integral, evaluated under its interpolation laws, differs from one by at most :math:`10^{-5}`.
+The generator accepts deviations up to :math:`10^{-6}` silently; larger accepted deviations emit a warning and are recorded in the affected group's optional scalar string attribute ``comments``.
+Each comment identifies the integrated probability and absolute deviation, with the table index and grid coordinate when applicable.
 The components retain their combined probabilities rather than each being normalized to one.
 Repeated continuous coordinates describe a density jump and carry no probability mass across their zero-width interval.
 Discrete outcomes may lie inside or outside the continuous support.
