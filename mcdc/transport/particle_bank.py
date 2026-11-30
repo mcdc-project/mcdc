@@ -240,71 +240,184 @@ def bank_rebalance(simulation):
         return
 
     # Some constants
+    #   [idx_start, idx_end)   : global indices of the particles this rank holds
+    #   [work_start, work_end) : global indices this rank should hold
     work_start = simulation["mpi_work_start"]
     work_end = work_start + simulation["mpi_work_size"]
     left = simulation["mpi_rank"] - 1
     right = simulation["mpi_rank"] + 1
 
-    # Flags if need to receive from or sent to the neighbors
-    send_to_left = idx_start < work_start
-    receive_from_left = idx_start > work_start
-    send_to_right = idx_end > work_end
-    receive_from_right = idx_end < work_end
+    #   Number of particles to send to and receive from each neighbor.
+    #   Both neighbors of a boundary compute the same number, so no message is
+    #   needed to tell the receiver how many particles are coming.
+    n_send_left = max(0, work_start - idx_start)
+    n_recv_left = max(0, idx_start - work_start)
+    n_send_right = max(0, idx_end - work_end)
+    n_recv_right = max(0, work_end - idx_end)
 
     # Flags if need to receive first
     receive_first = False
-    if receive_from_left:
+    if n_recv_left > 0:
         receive_first = idx_start >= work_end
-    if receive_from_right:
+    if n_recv_right > 0:
         receive_first = idx_end <= work_start
 
-    # MPI nearest-neighbor send/receive
-    buff = np.zeros(
-        simulation["bank_source"]["particle_data"].shape[0], dtype=type_.particle_data
-    )
+    # Work directly in the source bank (local to this rank, positions 0..size-1)
+    bank = simulation["bank_source"]
+    particles = bank["particle_data"]
+    capacity = particles.shape[0]
+    size = get_bank_size(bank)
 
-    with objmode(size="int64"):
-        # Create MPI-supported numpy object
-        size = get_bank_size(simulation["bank_source"])
-        bank = np.array(simulation["bank_source"]["particle_data"][:size])
 
-        if receive_first:
-            if receive_from_left:
-                bank = np.insert(bank, 0, MPI.COMM_WORLD.recv(source=left))
-                receive_from_left = False
-            if receive_from_right:
-                bank = np.append(bank, MPI.COMM_WORLD.recv(source=right))
-                receive_from_right = False
+    # Pass-through ranks receive first
+    # Nothing has been sent yet, so moving particles in the bank is safe here.
 
-        if send_to_left:
-            n = work_start - idx_start
-            send_to_left_status = MPI.COMM_WORLD.isend(bank[:n], dest=left)
-            bank = bank[n:]
-        if send_to_right:
-            n = idx_end - work_end
-            send_to_right_status = MPI.COMM_WORLD.isend(bank[-n:], dest=right)
-            bank = bank[:-n]
+    if receive_first:
+        if n_recv_left > 0:
+            if size + n_recv_left > capacity:
+                report_full_bank(bank)
+            # Shift own particles up to make room at the front
+            #   (moving up: copy back to front so nothing is overwritten early)
+            for i in range(size - 1, -1, -1):
+                particles[i + n_recv_left] = particles[i]
+            numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
+            size += n_recv_left
+            n_recv_left = 0
+        if n_recv_right > 0:
+            if size + n_recv_right > capacity:
+                report_full_bank(bank)
+            # Append at the end
+            numba_mpi.recv(
+                particles[size : size + n_recv_right].view(np.uint8), right, 0
+            )
+            size += n_recv_right
+            n_recv_right = 0
 
-        if receive_from_left:
-            bank = np.insert(bank, 0, MPI.COMM_WORLD.recv(source=left))
-        if receive_from_right:
-            bank = np.append(bank, MPI.COMM_WORLD.recv(source=right))
+    # Start the sends
+    # Outgoing particles are the first n_send_left and the last n_send_right.
+    if n_send_left > 0:
+        status, request_left = numba_mpi.isend(
+            particles[:n_send_left].view(np.uint8), left, 0
+        )
+    if n_send_right > 0:
+        status, request_right = numba_mpi.isend(
+            particles[size - n_send_right : size].view(np.uint8), right, 0
+        )
 
-        # Wait until sent massage is received
-        if send_to_left:
-            send_to_left_status.Wait()
-        if send_to_right:
-            send_to_right_status.Wait()
+    # Wait until the sends finish
+    if n_send_left > 0:
+        numba_mpi.wait(request_left)
+    if n_send_right > 0:
+        numba_mpi.wait(request_right)
 
-        # Set output buffer
-        size = bank.shape[0]
-        for i in range(size):
-            buff[i] = bank[i]
+    # Move the kept particles into place
+    # Kept particles start at n_send_left now and must start at n_recv_left.
+    # At least one will be 0
 
-    # Set source bank from buffer
-    set_bank_size(simulation["bank_source"], size)
-    for i in range(size):
-        simulation["bank_source"]["particle_data"][i] = buff[i]
+    n_keep = size - n_send_left - n_send_right
+    if n_recv_left + n_keep + n_recv_right > capacity:
+        report_full_bank(bank)
+
+    if n_send_left > 0: # sending, must move down
+        for i in range(n_keep):
+            particles[n_recv_left + i] = particles[n_send_left + i]
+    elif n_recv_left > 0: # receiving, must move up
+        for i in range(n_keep - 1, -1, -1):
+            particles[n_recv_left + i] = particles[n_send_left + i]
+
+    # Receive the rest
+    if n_recv_left > 0:
+        numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
+    if n_recv_right > 0:
+        start = n_recv_left + n_keep
+        numba_mpi.recv(
+            particles[start : start + n_recv_right].view(np.uint8), right, 0
+        )
+
+    # Set the new bank size (equals this rank's work size)
+    set_bank_size(bank, n_recv_left + n_keep + n_recv_right)
+
+# @njit
+# def bank_rebalance(simulation):
+#     # Scan the bank
+#     idx_start, N_local, N = bank_scanning(simulation["bank_source"], simulation)
+#     idx_end = idx_start + N_local
+#     mpi.distribute_work(N, simulation)
+
+#     # Abort if source bank is empty
+#     if N == 0:
+#         return
+
+#     # Rebalance not needed if there is only one rank
+#     if simulation["mpi_size"] <= 1:
+#         return
+
+#     # Some constants
+#     work_start = simulation["mpi_work_start"]
+#     work_end = work_start + simulation["mpi_work_size"]
+#     left = simulation["mpi_rank"] - 1
+#     right = simulation["mpi_rank"] + 1
+
+#     # Flags if need to receive from or sent to the neighbors
+#     send_to_left = idx_start < work_start
+#     receive_from_left = idx_start > work_start
+#     send_to_right = idx_end > work_end
+#     receive_from_right = idx_end < work_end
+
+#     # Flags if need to receive first
+#     receive_first = False
+#     if receive_from_left:
+#         receive_first = idx_start >= work_end
+#     if receive_from_right:
+#         receive_first = idx_end <= work_start
+
+#     # MPI nearest-neighbor send/receive
+#     buff = np.zeros(
+#         simulation["bank_source"]["particle_data"].shape[0], dtype=type_.particle_data
+#     )
+
+#     with objmode(size="int64"):
+#         # Create MPI-supported numpy object
+#         size = get_bank_size(simulation["bank_source"])
+#         bank = np.array(simulation["bank_source"]["particle_data"][:size])
+
+#         if receive_first:
+#             if receive_from_left:
+#                 bank = np.insert(bank, 0, MPI.COMM_WORLD.recv(source=left))
+#                 receive_from_left = False
+#             if receive_from_right:
+#                 bank = np.append(bank, MPI.COMM_WORLD.recv(source=right))
+#                 receive_from_right = False
+
+#         if send_to_left:
+#             n = work_start - idx_start
+#             send_to_left_status = MPI.COMM_WORLD.isend(bank[:n], dest=left)
+#             bank = bank[n:]
+#         if send_to_right:
+#             n = idx_end - work_end
+#             send_to_right_status = MPI.COMM_WORLD.isend(bank[-n:], dest=right)
+#             bank = bank[:-n]
+
+#         if receive_from_left:
+#             bank = np.insert(bank, 0, MPI.COMM_WORLD.recv(source=left))
+#         if receive_from_right:
+#             bank = np.append(bank, MPI.COMM_WORLD.recv(source=right))
+
+#         # Wait until sent massage is received
+#         if send_to_left:
+#             send_to_left_status.Wait()
+#         if send_to_right:
+#             send_to_right_status.Wait()
+
+#         # Set output buffer
+#         size = bank.shape[0]
+#         for i in range(size):
+#             buff[i] = bank[i]
+
+#     # Set source bank from buffer
+#     set_bank_size(simulation["bank_source"], size)
+#     for i in range(size):
+#         simulation["bank_source"]["particle_data"][i] = buff[i]
 
 
 # ======================================================================================
