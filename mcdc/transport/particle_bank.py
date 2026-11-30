@@ -541,18 +541,18 @@ def bank_scanning_weight(bank, simulation):
         w_cdf[i + 1] = w_cdf[i] + bank["particle_data"][i]["w"]
     W_local = w_cdf[-1]
 
+    # Gather all local weights
+    rank = simulation["mpi_rank"]
+    size = simulation["mpi_size"]
+    weights = np.zeros(size, np.float64)
+    numba_mpi.allgather(np.array([W_local]), weights, 1)
+
     # Starting weight
-    buff = np.zeros(1, dtype=np.float64)
-    with objmode():
-        MPI.COMM_WORLD.Exscan(np.array([W_local]), buff, MPI.SUM)
-    w_start = buff[0]
+    w_start = weights[:rank].sum()
     w_cdf += w_start
 
     # Global weight
-    buff[0] = w_cdf[-1]
-    with objmode():
-        MPI.COMM_WORLD.Bcast(buff, simulation["mpi_size"] - 1)
-    W_global = buff[0]
+    W_global = weights[: size - 1].sum() + weights[size - 1]
 
     return w_start, w_cdf, W_global
 
