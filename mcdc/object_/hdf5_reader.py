@@ -11,13 +11,14 @@ import warnings
 from mcdc.constant import (
     INF,
     INTERPOLATION_LINEAR,
+    INTERPOLATION_TYPE_BY_NAME,
     PARTICLE_ANY,
     PARTICLE_TYPE_BY_NAME,
     REFERENCE_FRAME_COM,
     REFERENCE_FRAME_LAB,
 )
 
-from mcdc.object_.data import DataPolynomial, DataTable, encode_interpolation
+from mcdc.object_.data import DataPolynomial, DataTable
 from mcdc.object_.distribution import (
     DistributionIsotropic,
     DistributionMixture,
@@ -98,13 +99,19 @@ def load_target_properties(target, group, fields, *, identity=None, peers=()):
 # ======================================================================================
 
 
+def _read_interpolation_laws(interpolation):
+    """Read an HDF5 law-name vector as packed interpolation codes."""
+    names = interpolation["laws"][()]
+    try:
+        return [INTERPOLATION_TYPE_BY_NAME[text(name)] for name in names]
+    except KeyError as error:
+        raise ValueError(f"Unknown interpolation name: {error.args[0]}") from None
+
+
 def read_interpolation(group):
     """Return packed laws and exclusive boundaries from an interpolation group."""
     interpolation = group["interpolation"]
-    laws = np.array(
-        [encode_interpolation(text(law)) for law in interpolation["laws"][()]],
-        dtype=np.int64,
-    )
+    laws = np.array(_read_interpolation_laws(interpolation), dtype=np.int64)
     boundaries = np.asarray(interpolation["boundaries"][()], dtype=np.int64)
     coordinate = next(name for name in ("value", "grid", "energy") if name in group)
     size = len(group[coordinate])
@@ -419,9 +426,7 @@ def read_pdf_collection(
         )
         rule = group["interpolation"]
         arguments.update(
-            pdf_interpolations=[
-                encode_interpolation(text(law)) for law in rule["laws"][()]
-            ],
+            pdf_interpolations=_read_interpolation_laws(rule),
             pdf_interpolation_boundaries=rule["boundaries"][()],
             pdf_interpolation_offsets=rule["offsets"][()],
         )

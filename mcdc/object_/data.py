@@ -10,11 +10,7 @@ from mcdc.constant import (
     DATA_NONE,
     DATA_POLYNOMIAL,
     DATA_TABLE,
-    INTERPOLATION_HISTOGRAM,
-    INTERPOLATION_LINEAR,
-    INTERPOLATION_LOG,
-    INTERPOLATION_SEMILOGX,
-    INTERPOLATION_SEMILOGY,
+    INTERPOLATION_TYPE_NAME_PAIRS,
 )
 from mcdc.object_.base import MCDCPolymorphic
 from mcdc.print_ import print_1d_array, print_error
@@ -225,35 +221,11 @@ class DataTable(DataBase):
 def decode_interpolation(type_: int) -> str:
     """Return the name associated with a packed interpolation code."""
 
-    if type_ == INTERPOLATION_HISTOGRAM:
-        return "histogram"
-    if type_ == INTERPOLATION_LINEAR:
-        return "linear"
-    if type_ == INTERPOLATION_SEMILOGX:
-        return "semilog-x"
-    if type_ == INTERPOLATION_SEMILOGY:
-        return "semilog-y"
-    if type_ == INTERPOLATION_LOG:
-        return "log"
+    for code, name in INTERPOLATION_TYPE_NAME_PAIRS:
+        if type_ == code:
+            return name
 
     raise ValueError(f"Unknown interpolation type: {type_}")
-
-
-def encode_interpolation(name: str) -> int:
-    """Return the packed code associated with an interpolation name."""
-
-    if name == "histogram":
-        return INTERPOLATION_HISTOGRAM
-    if name == "linear":
-        return INTERPOLATION_LINEAR
-    if name == "semilog-x":
-        return INTERPOLATION_SEMILOGX
-    if name == "semilog-y":
-        return INTERPOLATION_SEMILOGY
-    if name == "log":
-        return INTERPOLATION_LOG
-
-    raise ValueError(f"Unknown interpolation name: {name}")
 
 
 # ======================================================================================

@@ -36,17 +36,24 @@ PROTON_CUTOFF_ENERGY = 250000  # eV
 MU_CUTOFF = 0.999999
 THERMAL_THRESHOLD_FACTOR = 400
 
+# ==============
 # Particle types
+# ==============
+#
 PARTICLE_NEUTRON = 0
 PARTICLE_ELECTRON = 1
 PARTICLE_PROTON = 2
 PARTICLE_PHOTON = 3
+#
 # Positrons are created only by pair production, follow the electron physics
 # and settings, and annihilate at the end of their track. They have no
 # user-facing name: tallies, weight windows and settings for electrons cover them.
+# [TODO: Decide on better positron management]
 PARTICLE_POSITRON = 4
+#
 PARTICLE_ANY = 100
-# Helpers
+#
+# Type helpers
 PARTICLE_TYPE_BY_NAME = {
     "neutron": PARTICLE_NEUTRON,
     "electron": PARTICLE_ELECTRON,
@@ -97,12 +104,27 @@ DATA_NONE = 0
 DATA_TABLE = 1
 DATA_POLYNOMIAL = 2
 
+# ==================
 # Interpolation laws
+# ==================
+#
 INTERPOLATION_HISTOGRAM = 1
 INTERPOLATION_LINEAR = 2
 INTERPOLATION_SEMILOGX = 3
 INTERPOLATION_SEMILOGY = 4
 INTERPOLATION_LOG = 5
+#
+# Type helpers
+INTERPOLATION_TYPE_BY_NAME = {
+    "histogram": INTERPOLATION_HISTOGRAM,
+    "linear": INTERPOLATION_LINEAR,
+    "semilog-x": INTERPOLATION_SEMILOGX,
+    "semilog-y": INTERPOLATION_SEMILOGY,
+    "log": INTERPOLATION_LOG,
+}
+INTERPOLATION_TYPE_NAME_PAIRS = tuple(
+    (code, name) for name, code in INTERPOLATION_TYPE_BY_NAME.items()
+)
 
 # Probability distributions
 DISTRIBUTION_NONE = 0
