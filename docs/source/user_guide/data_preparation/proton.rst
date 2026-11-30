@@ -46,6 +46,8 @@ From the repository root, set the source and output directories and run the gene
      - Print each conversion, reaction summary, and warning instead of showing the progress bar.
    * - ``--keep-going``
      - Continue after conversion errors and summarize failed ACE and PSTAR inputs at the end.
+   * - ``--mpi``
+     - Enable parallel conversion; see :doc:`index`.
    * - ``--source-library NAME``
      - Set the ACE provenance label described in :doc:`index`; PSTAR retains its own record.
 

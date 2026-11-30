@@ -24,7 +24,6 @@ import sys
 
 import h5py
 import numpy as np
-from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -39,6 +38,10 @@ from data_library_generator.common.batch import (
     ConversionErrors,
     ace_input_directory,
     add_keep_going_option,
+    add_mpi_option,
+    claim_output,
+    convert_inputs,
+    mpi_executor,
 )
 from data_library_generator.common.hdf5_writer import (
     atomic_file,
@@ -253,17 +256,20 @@ def process_ace_file(
     rewrite=False,
     *,
     source_library=None,
+    reservation_dir=None,
 ):
     """Create or reuse one ACE-backed proton file with optional PSTAR data.
 
     ACE interpretation is handled by ``common.ace_converter``; new files are
-    written atomically.
+    written atomically. reservation_dir enables exclusive output ownership
+    for an MPI batch.
     """
     ace_path, output_dir = Path(ace_path), Path(output_dir)
     data = prepare_proton_ace(ace_path, pstar_dir, source_library=source_library)
     if data.pstar_path is None and pstar_dir is not None and verbose:
         print(f"  [warn] No PSTAR file for {data.symbol}")
     out_path = output_dir / data.output_name
+    claim_output(out_path, ace_path, reservation_dir)
     if not rewrite and prepared_file_exists(
         out_path, data.required_paths, data.sources
     ):
@@ -364,18 +370,30 @@ def main():
         help="Label ACE source provenance; default: recognize the header or use unknown",
     )
     add_keep_going_option(parser)
+    add_mpi_option(parser)
     args = parser.parse_args()
 
+    with mpi_executor(parser, args.mpi) as (executor, workers):
+        if workers:
+            _generate(parser, args, executor, workers)
+
+
+def _generate(parser, args, executor, workers):
+    """Convert ACE inputs, then fill PSTAR-only targets on the coordinating rank."""
     for variable in ("MCDC_PSTAR_LIB", "MCDC_LIB"):
         if not os.getenv(variable):
             parser.error(f"Environment variable {variable} is not set")
     ace_dir = ace_input_directory(parser, "MCDC_ACE_PROTON_LIB")
-    pstar_dir = Path(os.environ["MCDC_PSTAR_LIB"])
-    output_dir = Path(os.environ["MCDC_LIB"])
+    pstar_dir = Path(os.environ["MCDC_PSTAR_LIB"]).resolve()
+    output_dir = Path(os.environ["MCDC_LIB"]).resolve()
     if not pstar_dir.is_dir():
         parser.error(f"PSTAR directory does not exist: {pstar_dir}")
     output_dir.mkdir(parents=True, exist_ok=True)
-    ace_files = sorted(path for path in ace_dir.iterdir() if path.suffix == ".ace")
+    ace_files = sorted(
+        path.absolute()
+        for path in ace_dir.iterdir()
+        if path.is_file() and path.suffix == ".ace"
+    )
     if args.only:
         available = {path.name for path in ace_files}
         missing = [name for name in args.only if name not in available]
@@ -389,21 +407,20 @@ def main():
         f"Output directory: {output_dir}\n"
     )
     failures = ConversionErrors(parser, keep_going=args.keep_going)
-    progress = tqdm(ace_files, disable=args.verbose, unit="file")
-    for path in progress:
-        progress.set_postfix_str(path.name)
-        try:
-            process_ace_file(
-                path,
-                output_dir,
-                pstar_dir,
-                args.verbose,
-                args.rewrite,
-                source_library=args.source_library,
-            )
-        except (ValueError, OSError, AttributeError) as error:
-            failures.handle(path.name, error, progress=progress)
+    convert_inputs(
+        ace_files,
+        process_ace_file,
+        output_dir,
+        failures=failures,
+        args=(pstar_dir, args.verbose, args.rewrite),
+        kwargs={"source_library": args.source_library},
+        errors=(ValueError, OSError, AttributeError),
+        verbose=args.verbose,
+        executor=executor,
+        workers=workers,
+    )
 
+    # ACE workers finish before the coordinator fills light-target PSTAR files.
     for symbol, A, awr in PSTAR_ONLY_ISOTOPES:
         filename = f"proton-{symbol}{A}.h5"
         try:

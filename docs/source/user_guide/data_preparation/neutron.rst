@@ -35,6 +35,8 @@ From the repository root, set the input and output directories and run the gener
      - Report filenames and reaction details during conversion.
    * - ``--keep-going``
      - Continue after conversion errors and summarize failed files at the end.
+   * - ``--mpi``
+     - Enable parallel conversion; see :doc:`index`.
    * - ``--source-library NAME``
      - Set the ACE provenance label described in :doc:`index`.
 

@@ -17,7 +17,6 @@ import sys
 
 import ACEtk
 import h5py
-from tqdm import tqdm
 
 # ======================================================================================
 # Shared converter and HDF5 writer imports
@@ -35,6 +34,10 @@ from data_library_generator.common.batch import (
     ConversionErrors,
     ace_input_directory,
     add_keep_going_option,
+    add_mpi_option,
+    claim_output,
+    convert_inputs,
+    mpi_executor,
 )
 from data_library_generator.common.hdf5_writer import (
     atomic_file,
@@ -49,7 +52,13 @@ from data_library_generator.common.hdf5_writer import (
 
 
 def convert_file(
-    ace_path, output_dir, rewrite=False, verbose=False, *, source_library=None
+    ace_path,
+    output_dir,
+    rewrite=False,
+    verbose=False,
+    *,
+    source_library=None,
+    reservation_dir=None,
 ):
     """Write one self-contained neutron projectile file from an ACE table.
 
@@ -59,6 +68,7 @@ def convert_file(
     Publication is staged, so conversion errors leave an existing output intact.
     source_library optionally labels the source record without changing the
     temperature convention inferred from the original ACE header.
+    reservation_dir enables exclusive output ownership for an MPI batch.
     """
     ace = ACEtk.ContinuousEnergyTable.from_file(str(ace_path))
     target = read_target(ace)
@@ -66,6 +76,7 @@ def convert_file(
         ace, target, with_temperature=True, source_library=source_library
     )
     path = output_dir / target.filename
+    claim_output(path, ace_path, reservation_dir)
     fields = {
         "atomic-number": target.atomic_number,
         "mass-number": target.mass_number,
@@ -131,6 +142,8 @@ def main():
     output replaces the progress bar. ``--keep-going`` retains successful
     outputs and reports all caught conversion failures at the end. Exceptions
     other than the caught ``ValueError`` and ``OSError`` propagate unchanged.
+    ``--mpi`` assigns conversion tasks to MPI workers while rank 0 selects
+    inputs and reports progress and errors.
     """
     # Parse file selection, rewrite behavior, and reporting options
     parser = argparse.ArgumentParser(description="Prepare MC/DC neutron data from ACE")
@@ -149,13 +162,21 @@ def main():
         help="Label ACE source provenance; default: recognize the header or use unknown",
     )
     add_keep_going_option(parser)
+    add_mpi_option(parser)
     args = parser.parse_args()
 
+    with mpi_executor(parser, args.mpi) as (executor, workers):
+        if workers:
+            _generate(parser, args, executor, workers)
+
+
+def _generate(parser, args, executor, workers):
+    """Select neutron sources and run conversions on the coordinating rank."""
     # Validate configured directories and create the output location
     if not os.getenv("MCDC_LIB"):
         parser.error("Environment variable MCDC_LIB is not set")
     ace_dir = ace_input_directory(parser, "MCDC_ACE_NEUTRON_LIB")
-    output_dir = Path(os.environ["MCDC_LIB"])
+    output_dir = Path(os.environ["MCDC_LIB"]).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     # Use explicit filenames or discover all regular files in deterministic order
     paths = (
@@ -163,22 +184,21 @@ def main():
         if args.ace_files
         else sorted(path for path in ace_dir.iterdir() if path.is_file())
     )
-    # Process inputs sequentially and attach filenames to reported conversion errors
+    paths = [path.absolute() for path in paths]
+    # Coordinate file conversion and attach input names to reported errors
     print(f"ACE directory: {ace_dir}\nOutput directory: {output_dir}\n")
     failures = ConversionErrors(parser, keep_going=args.keep_going)
-    progress = tqdm(paths, disable=args.verbose, unit="file")
-    for path in progress:
-        progress.set_postfix_str(path.name)
-        try:
-            convert_file(
-                path,
-                output_dir,
-                args.rewrite,
-                args.verbose,
-                source_library=args.source_library,
-            )
-        except (ValueError, OSError) as error:
-            failures.handle(path.name, error, progress=progress)
+    convert_inputs(
+        paths,
+        convert_file,
+        output_dir,
+        failures=failures,
+        args=(args.rewrite, args.verbose),
+        kwargs={"source_library": args.source_library},
+        verbose=args.verbose,
+        executor=executor,
+        workers=workers,
+    )
     failures.finish()
 
 
