@@ -268,6 +268,98 @@ def bank_rebalance(simulation):
     capacity = particles.shape[0]
     size = get_bank_size(bank)
 
+    temp = np.empty(
+            simulation["mpi_work_size"], dtype=type_.particle_data
+        )
+
+
+    # Pass-through ranks receive first
+    # Nothing has been sent yet, so moving particles in the bank is safe here.
+
+    if receive_first:
+        if n_recv_left > 0:
+            if size + n_recv_left > capacity:
+                report_full_bank(bank)
+            # Shift particles up to make room at the front
+            #   (moving up: copy back to front so nothing is overwritten early)
+            for i in range(size - 1, -1, -1):
+                particles[i + n_recv_left] = particles[i]
+            numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
+            size += n_recv_left
+            n_recv_left = 0
+        if n_recv_right > 0:
+            if size + n_recv_right > capacity:
+                report_full_bank(bank)
+            # Append at the end
+            numba_mpi.recv(
+                particles[size : size + n_recv_right].view(np.uint8), right, 0
+            )
+            size += n_recv_right
+            n_recv_right = 0
+
+    # receive into temp array
+    n_keep = size - n_send_left - n_send_right
+    status_recv_left, req_recv_left = numba_mpi.irecv(temp[:n_recv_left].view(np.uint8), left, 0)
+    status_recv_right, req_recv_right = numba_mpi.irecv(temp[n_recv_left + n_keep:].view(np.uint8), right, 0)
+
+    # send particles
+    status_send_left, req_send_left = numba_mpi.isend(particles[:n_send_left].view(np.uint8), left, 0)
+    status_send_right, req_send_right = numba_mpi.isend(particles[n_send_left + n_keep:].view(np.uint8), right, 0)
+
+    # kept particles
+    temp[n_recv_left:n_recv_left + n_keep] = particles[n_recv_left:n_recv_left + n_keep]
+
+    numba_mpi.waitall([req_recv_left, req_recv_right, req_send_left, req_send_right])
+
+    particles = temp
+
+    set_bank_size(bank, n_recv_left + n_keep + n_recv_right)
+
+
+@njit
+def bank_rebalance_v1(simulation):
+    # Scan the bank
+    idx_start, N_local, N = bank_scanning(simulation["bank_source"], simulation)
+    idx_end = idx_start + N_local
+    mpi.distribute_work(N, simulation)
+
+    # Abort if source bank is empty
+    if N == 0:
+        return
+
+    # Rebalance not needed if there is only one rank
+    if simulation["mpi_size"] <= 1:
+        return
+
+    # Some constants
+    #   [idx_start, idx_end)   : global indices of the particles this rank holds
+    #   [work_start, work_end) : global indices this rank should hold
+    work_start = simulation["mpi_work_start"]
+    work_end = work_start + simulation["mpi_work_size"]
+    left = simulation["mpi_rank"] - 1
+    right = simulation["mpi_rank"] + 1
+
+    #   Number of particles to send to and receive from each neighbor.
+    #   Both neighbors of a boundary compute the same number, so no message is
+    #   needed to tell the receiver how many particles are coming.
+    n_send_left = max(0, work_start - idx_start)
+    n_recv_left = max(0, idx_start - work_start)
+    n_send_right = max(0, idx_end - work_end)
+    n_recv_right = max(0, work_end - idx_end)
+
+    # Flags if need to receive first
+    receive_first = False
+    if n_recv_left > 0:
+        receive_first = idx_start >= work_end
+    if n_recv_right > 0:
+        receive_first = idx_end <= work_start
+
+    # Work directly in the source bank (local to this rank, positions 0..size-1)
+    bank = simulation["bank_source"]
+    particles = bank["particle_data"]
+    capacity = particles.shape[0]
+    size = get_bank_size(bank)
+
 
     # Pass-through ranks receive first
     # Nothing has been sent yet, so moving particles in the bank is safe here.
