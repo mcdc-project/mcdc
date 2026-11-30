@@ -200,15 +200,31 @@ def test_probability_integrals_follow_density_law(
 
 @pytest.mark.parametrize("kind", ["table", "packed", "multi-table"])
 @pytest.mark.parametrize(
-    "factor,valid", [(0.5, True), (-0.5, True), (2, False), (-2, False)]
+    "factor,action",
+    [
+        (0.5, "silent"),
+        (-0.5, "silent"),
+        (2, "warn"),
+        (-2, "warn"),
+        (20, "reject"),
+        (-20, "reject"),
+    ],
 )
-def test_probability_tolerance_preserves_source_values(tmp_path, kind, factor, valid):
+def test_probability_tolerance_preserves_source_values(tmp_path, kind, factor, action):
     mass = 1 + factor * writer.PROBABILITY_TOLERANCE
     with h5py.File(tmp_path / "rounded.h5", "w") as file:
-        if valid:
+        if action == "silent":
             write_probability_table(file, kind, [0, 1], [mass, mass])
             stored = file["tables/pdf"] if kind == "multi-table" else file["pdf"]
             assert stored[0] == mass
+            assert "comments" not in file.attrs
+        elif action == "warn":
+            with pytest.warns(writer.ProbabilityNormalizationWarning):
+                write_probability_table(file, kind, [0, 1], [mass, mass])
+            stored = file["tables/pdf"] if kind == "multi-table" else file["pdf"]
+            assert stored[0] == mass
+            assert "absolute deviation from unity" in file.attrs["comments"]
+            assert "Source probability values retained" in file.attrs["comments"]
         else:
             with pytest.raises(ValueError, match="Total probability"):
                 write_probability_table(file, kind, [0, 1], [mass, mass])
