@@ -24,6 +24,7 @@ from mcdc.constant import (
     MESH_UNIFORM,
     PI,
     PARTICLE_ANY,
+    PARTICLE_TYPE_BY_NAME,
     SCORE_FLUX,
     SCORE_DENSITY,
     SCORE_COLLISION,
@@ -46,7 +47,7 @@ from mcdc.constant import (
 )
 from mcdc.object_.mesh import MeshBase, MeshStructured, MeshUniform
 from mcdc.object_.base import MCDCPolymorphic
-from mcdc.object_.util import parse_particle_type, decode_particle_type
+from mcdc.object_.util import decode_particle_type
 from mcdc.print_ import print_1d_array, print_error
 
 
@@ -349,8 +350,8 @@ class Tally(MCDCPolymorphic):
             self.particle_type = PARTICLE_ANY
         else:
             try:
-                self.particle_type = parse_particle_type(particle_type)
-            except ValueError:
+                self.particle_type = PARTICLE_TYPE_BY_NAME[particle_type]
+            except (KeyError, TypeError):
                 print_error(f"Unsupported tally particle type: {particle_type}")
 
         # Phase-space filters

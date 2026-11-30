@@ -17,7 +17,6 @@ from mcdc.constant import (
     INTERPOLATION_SEMILOGY,
     INTERPOLATION_LOG,
     PARTICLE_ANY,
-    PARTICLE_TYPE_BY_NAME,
     PARTICLE_TYPE_NAME_PAIRS,
 )
 from mcdc.print_ import print_error
@@ -25,13 +24,6 @@ from mcdc.print_ import print_error
 # ======================================================================================
 # Particle naming and conversion
 # ======================================================================================
-
-
-def parse_particle_type(name: str) -> int:
-    """Convert a concrete species name to its code, excluding wildcards."""
-    if not isinstance(name, str) or name not in PARTICLE_TYPE_BY_NAME:
-        raise ValueError(f"Unsupported particle type: {name}")
-    return PARTICLE_TYPE_BY_NAME[name]
 
 
 def decode_particle_type(type_, default=None):
