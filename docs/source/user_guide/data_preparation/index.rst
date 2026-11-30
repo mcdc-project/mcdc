@@ -72,9 +72,9 @@ From the neutron or proton generator directory:
 
 .. code-block:: sh
 
-   mpiexec -n 5 python generate.py --mpi
+   mpiexec -n 4 python generate.py --mpi
 
-One MPI process coordinates the conversion; the remaining processes convert files.
+Files are distributed evenly across all processes; rank 0 displays progress for its share.
 Input and output directories must be accessible from all participating nodes.
 Omit ``--mpi`` for serial conversion.
 
