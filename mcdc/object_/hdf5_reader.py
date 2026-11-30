@@ -14,8 +14,7 @@ from mcdc.constant import (
     INTERPOLATION_TYPE_BY_NAME,
     PARTICLE_ANY,
     PARTICLE_TYPE_BY_NAME,
-    REFERENCE_FRAME_COM,
-    REFERENCE_FRAME_LAB,
+    REFERENCE_FRAME_TYPE_BY_NAME,
 )
 
 from mcdc.object_.data import DataPolynomial, DataTable
@@ -175,10 +174,9 @@ def read_reference_frame(group):
     if "reference-frame" not in group:
         raise ValueError(f"{group.name}: missing required reference-frame")
     frame = text(group["reference-frame"][()])
-    frames = {"LAB": REFERENCE_FRAME_LAB, "COM": REFERENCE_FRAME_COM}
-    if frame not in frames:
+    if frame not in REFERENCE_FRAME_TYPE_BY_NAME:
         raise ValueError(f"{group.name}: unknown reference frame {frame!r}")
-    return frames[frame]
+    return REFERENCE_FRAME_TYPE_BY_NAME[frame]
 
 
 def read_reaction_properties(group):

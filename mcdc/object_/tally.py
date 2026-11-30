@@ -25,15 +25,8 @@ from mcdc.constant import (
     PI,
     PARTICLE_ANY,
     PARTICLE_TYPE_BY_NAME,
-    SCORE_FLUX,
-    SCORE_DENSITY,
-    SCORE_COLLISION,
-    SCORE_CAPTURE,
-    SCORE_FISSION,
-    SCORE_CURRENT_NET,
-    SCORE_ENERGY_DEPOSITION,
-    SCORE_CURRENT_IN,
-    SCORE_CURRENT_OUT,
+    SCORE_TYPE_BY_NAME,
+    SCORE_TYPE_NAME_PAIRS,
     SUPPORTED_SCORES,
     SUPPORTED_SCORES_SURFACE_CROSSING,
     SUPPORTED_SCORES_TRACKLENGTH,
@@ -322,28 +315,7 @@ class Tally(MCDCPolymorphic):
         self.name = name or "(Unnamed tally)"
 
         # Set scores
-        self.scores = []
-        for score in scores:
-            if score == "flux":
-                self.scores.append(SCORE_FLUX)
-            elif score == "density":
-                self.scores.append(SCORE_DENSITY)
-            elif score == "collision":
-                self.scores.append(SCORE_COLLISION)
-            elif score == "capture":
-                self.scores.append(SCORE_CAPTURE)
-            elif score == "fission":
-                self.scores.append(SCORE_FISSION)
-            elif score == "current-net":
-                self.scores.append(SCORE_CURRENT_NET)
-            elif score == "current-in":
-                self.scores.append(SCORE_CURRENT_IN)
-            elif score == "current-out":
-                self.scores.append(SCORE_CURRENT_OUT)
-            elif score == "energy_deposition":
-                self.scores.append(SCORE_ENERGY_DEPOSITION)
-            else:
-                print_error(f"Unknown tally score: {score}")
+        self.scores = [SCORE_TYPE_BY_NAME[score] for score in scores]
 
         # Particle filter
         if particle_type is None:
@@ -511,27 +483,14 @@ def _check_surface_mesh(surface, mesh):
 def decode_score_type(type_, lower_case=False):
     """Return the display or input name for a packed tally-score code."""
 
-    if type_ == SCORE_FLUX:
-        return "Flux" if not lower_case else "flux"
-    elif type_ == SCORE_DENSITY:
-        return "Density" if not lower_case else "density"
-    elif type_ == SCORE_COLLISION:
-        return "Collision" if not lower_case else "collision"
-    elif type_ == SCORE_CAPTURE:
-        return "Capture" if not lower_case else "capture"
-    elif type_ == SCORE_FISSION:
-        return "Fission" if not lower_case else "fission"
-    elif type_ == SCORE_CURRENT_NET:
-        return "Current net" if not lower_case else "current-net"
-    elif type_ == SCORE_CURRENT_IN:
-        return "Current in" if not lower_case else "current-in"
-    elif type_ == SCORE_CURRENT_OUT:
-        return "Current out" if not lower_case else "current-out"
-    elif type_ == SCORE_ENERGY_DEPOSITION:
-        return "Energy deposition" if not lower_case else "energy_deposition"
-    else:
-        print_error(f"Unknown tally score code: {type_}")
-        return "Unknown score"
+    for code, name in SCORE_TYPE_NAME_PAIRS:
+        if type_ == code:
+            if lower_case:
+                return name
+            return name.replace("-", " ").replace("_", " ").capitalize()
+
+    print_error(f"Unknown tally score code: {type_}")
+    return "Unknown score"
 
 
 # ======================================================================================

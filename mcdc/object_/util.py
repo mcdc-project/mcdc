@@ -9,8 +9,7 @@ from numpy.typing import NDArray
 
 from mcdc.constant import (
     INF,
-    REFERENCE_FRAME_COM,
-    REFERENCE_FRAME_LAB,
+    REFERENCE_FRAME_DISPLAY_NAME_BY_TYPE,
     INTERPOLATION_HISTOGRAM,
     INTERPOLATION_LINEAR,
     INTERPOLATION_SEMILOGX,
@@ -43,10 +42,7 @@ def decode_particle_type(type_, default=None):
 
 def decode_reference_frame(type_):
     """Return the display name for a packed reaction reference-frame code."""
-    if type_ == REFERENCE_FRAME_LAB:
-        return "Laboratory"
-    if type_ == REFERENCE_FRAME_COM:
-        return "Center of mass"
+    return REFERENCE_FRAME_DISPLAY_NAME_BY_TYPE.get(type_)
 
 
 # ======================================================================================
