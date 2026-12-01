@@ -137,12 +137,28 @@ authors:
 
   - given-names: Massimo
     family-names: Larsen
+    email: larsemas@oregonstate.edu
+    affiliation: Oregon State University
 
   - given-names: Gunnar
     family-names: Larsen
+    email: larsengu@oregonstate.edu
+    affiliation: Oregon State University
 
   - given-names: Nathan
     family-names: Glaser
+    email: glaserna@oregonstate.edu
+    affiliation: Oregon State University
+
+  - given-names: Douglas
+    family-names: Houser
+    email: houserdo@oregonstate.edu
+    affiliation: Oregon State University
+
+  - given-names: Kyle
+    family-names: Hansen
+    email: khansen3@ncsu.edu
+    affiliation: North Carolina State University
 
 keywords:
   - monte carlo
@@ -151,6 +167,8 @@ keywords:
   - neutron transport
   - radiation transport
   - electron transport
+  - photon transport
+  - proton transport
 
 preferred-citation:
   type: article
