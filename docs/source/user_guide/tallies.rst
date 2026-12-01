@@ -77,6 +77,7 @@ The introductory example scores flux over a structured z mesh:
 
 The grid points are positions in cm; these 61 points define 60 spatial bins.
 Track-length scores include ``"flux"``, ``"density"``, ``"collision"``, ``"capture"``, and ``"fission"``.
+Interaction tallies use ``scores=["energy_deposition"]`` for discrete and condensed interactions, applying filters to the incident particle state and scoring condensed energy loss at the step endpoint.
 
 Angular Filters
 ---------------

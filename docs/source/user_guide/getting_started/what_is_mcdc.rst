@@ -21,10 +21,7 @@ transport calculations, including fixed-source and eigenvalue simulations on
 constructive solid geometry (CSG) models. For continuous-energy transport,
 MC/DC converts `ACE <https://nucleardata.lanl.gov/ace/>`_-format nuclear data
 libraries into its native `HDF5 <https://www.hdfgroup.org/solutions/hdf5/>`_
-format. Photon, electron, proton, and other charged-particle transport
-capabilities are currently under development as part of the ongoing expansion
-of MC/DC into a comprehensive multi-particle radiation transport software
-package.
+format. MC/DC also supports photon, electron, and proton transport.
 
 **Performance and portability** — MC/DC's Python interface enables rapid
 prototyping and iterative development, while its
