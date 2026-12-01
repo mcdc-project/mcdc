@@ -6,89 +6,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+Given the scope of this release, the entries below summarize the main changes for convenience. See the [original changelog at `f98bf087`](https://github.com/mcdc-project/mcdc/blob/f98bf0877e21057d82b58262399ef9f3a16d4772/CHANGELOG.md#unreleased) for the detailed entries.
+
 ### Added
 
-- Add `Cell.move_product(velocities, durations)` to move delayed-neutron precursors with their producing cells, from [@ilhamv]
-- Introduce documented, projectile-specific `mcdc-data` libraries and shared converters for neutron, photon, electron, and proton transport, with generalized data, interpolation, and distribution representations across preparation, loading, and sampling, from [@ilhamv], [@ethan-lame], [@hansenkyle], [@melekderman], [@nglaser3], and [@DouglasHouser]
-- Add photon-electron coupling: Compton, photoelectric, Auger, and pair-production electrons and positrons, and bremsstrahlung photons with energies sampled from the EPRDATA14 spectrum, are transported when the other species is active, from [@DouglasHouser]
-- Add 'mass_density', 'mass_fraction', and 'number_density' to Material.__init__, each of which allows mixing elements and nuclides, from [@hansenkyle]
-- Add photon transport with coherent and incoherent scattering, photoelectric absorption with atomic relaxation, and pair production, from [@DouglasHouser]
-- Adopt Coveralls for unit test coverage reporting, from [@nglaser3]
-- Add cone surfaces with a half-angle interface in degrees, specialized transport kernels for all cone orientations, and a specialized arbitrary-axis cylinder kernel, from [@ilhamv]
-- Add proton transport with nuclear reactions and secondary-particle production, continuous slowing down, energy-loss straggling, and multiple Coulomb scattering, from [@ethan-lame]
-- Add developer documentation on particle transport architecture, covering particle steps, event handling, interaction data, and tally scoring triggers, from [@ilhamv]
-- Add time, polar-cosine, and azimuthal dependence to weight windows; consolidate lower, target, and upper weights into one array and extend flattened-data accessors to eight dimensions, from [@nglaser3]
-- Add a fissionable material and an outlet detector to the pulsed Kobayashi example, from [@ilhamv]
-- Add CI check requiring generated Numba support to match the rebuild script, from [@ilhamv]
-- Add piece-wise linear spatial distribution for source definition, from [@ilhamv]
-- Add piecewise-linear emission-time distributions to source definitions, from [@ilhamv]
-- Add scalar and piecewise-linear polar-cosine and azimuthal source distributions, from [@ilhamv]
-- Add deterministic and conditionally distributed source energy correlated with a tabulated polar-cosine distribution, reusing scattering-law multi-table sampling, from [@ilhamv]
-- Add overriding option N_active, from [@ilhamv]
-- Add MC/DC-VVP project documentation with verification case narratives, published results, and VVP result-generation and publication steps in the release checklist, from [@ilhamv]
-- Add GPU-compatible functions for 3D cross products and vector normalization, from [@braxtoncuneo]
-- Add multiparticle support for weight windows, from [@nglaser3]
-- Record the short Git hash (`git_commit`) and committer timestamp (`git_commit_time`) as attributes on the `/version` dataset in HDF5 output, from [@ilhamv]
+- **Multiparticle transport.** Simulate photons and coupled photon–electron showers, including pair production, atomic relaxation, and bremsstrahlung. Proton transport now includes nuclear reactions, secondary particles, energy loss, and multiple Coulomb scattering, from [@DouglasHouser] and [@ethan-lame]
+- **Sources and geometry.** Define piecewise-linear source distributions in space, time, and angle, and correlate source energy with emission angle. Model cones by half-angle and move delayed-neutron precursors with their cells using `Cell.move_product()`, from [@ilhamv]
+- **Weight windows.** Set windows by particle species, time, and direction. Supply lower, target, and upper weights in the last dimension of one array. Particles outside the grid skip splitting and roulette, from [@nglaser3]
+- **Verification and examples.** Explore published MC/DC-VVP results and the pulsed Kobayashi dogleg tutorial with fission and an outlet detector. A proton beam example illustrates charged-particle transport, from [@ilhamv] and [@ethan-lame]
+- **Regression tests and coverage.** Added photon–electron cascade and energy-deposition regressions and Coveralls reporting, from [@DouglasHouser] and [@nglaser3]
 
 ### Changed
 
-- Rescale electron elastic large-angle cosines to the transport cross section between the sparse EPRDATA14 angular tables, which had over-scattered 0.3-10 MeV electrons several-fold (1 MeV backscatter from Pb fell from 72% to 49%), from [@DouglasHouser]
-- Update the hdf5 structure generated by tools/data_library_generator/proton/generate.py to accurately handle cross-species production, from [@ethan-lame]
-- Report per-file progress while loading native neutron, proton, and electron data, and include data-loading time in runtime reports and HDF5 output, from [@ilhamv]
-- Reduce compilation time for data-heavy models by assigning polymorphic subtype IDs with constant-time counters, from [@ilhamv]
-- Correctly interpret empty-interpolation to all-linear default in neutron transport data generator, from [@ilhamv]
-- Represent stopping power with `DataTable` and use the shared data evaluator with optional endpoint clamping, from [@ilhamv]
-- Centralize cross-species production in `physics.produce_cross_species`, respecting particle transport activation and providing a shared foundation for other incident particle types beyond protons, from [@ilhamv]
-- Update Lockwood electron transport regression test answer (also adjust to lower N_particle), from [@ilhamv]
-- Select among multiple particle sources using a simulation-finalized cumulative distribution and binary search instead of a per-particle linear scan, from [@ilhamv]
-- Rename collision tally/data to interaction tally/data to cover both discrete collisions and condensed interactions; describe tally types by their transport scoring triggers rather than as estimators, from [@ilhamv]
-- Use the full incident-particle state for collision tally filtering, from [@ilhamv]
-- Make lower-energy-first transport rule configurable per particle, from [@ilhamv]
-- Introduce per-species transport settings with automatic activation of source particle types and nested settings in output files, replacing `set_transported_particles`, from [@ilhamv]
-- Generate the electron data library in eV, store the elastic transport cross section under MT-526, from [@melekderman]
-- Transport the lower-energy electron from ionization first for more effective bank usage, from [@melekderman]
-- Reuse electron cross-section energy-grid indices and cumulative subshell cross sections during collision sampling, from [@melekderman]
-- Unify polar–azimuthal basis construction across angle conversion, source direction sampling, and scattering, with robust Z-pole handling; the shared convention changes seeded particle trajectories, from [@nglaser3] and [@ilhamv]
-- Organize the Kobayashi examples under `examples/kobayashi-dogleg/` as `steady_state`, `pulsed`, and `pulsed_with_fission`; use the fission variant in the pulsed tutorial and clarify its relation to the original PNE benchmark and the Zenodo transient adaptation, from [@ilhamv]
-- Add standard `performance/` output metrics and replace `--runtime_output` with `--no-tally_output` to omit tally results, from [@ilhamv]
-- Filter out empty numba support accessors from creation, from [@ilhamv]
-- Update GPU transport support for the current MC/DC data model and Harmonize runtime, including GPU-compatible state access, particle-bank operations, array accessors, and torus intersections, from [@braxtoncuneo]
-- Show previously published documentation versions in the documentation version switcher, from [@ilhamv]
-- Optimize tally moments memory allocation — only allocate to non-master rank if necessary, from [@ilhamv]
-
-### Deprecated
-
-- `Material` initialization using `element_composition` or `nuclide_composition` is deprecated in favor of `number_density`, from [@hansenkyle]
+- **Data libraries.** Regenerate older native libraries with the documented `mcdc-data` converters for neutrons, photons, electrons, and protons. Neutron and proton conversion can run in parallel with MPI. Small probability normalization discrepancies produce a warning recorded in the output file, from [@ilhamv], [@ethan-lame], [@hansenkyle], [@melekderman], [@nglaser3], and [@DouglasHouser]
+- **Transport settings.** Source species activate automatically. Replace `set_transported_particles` with per-species settings such as `simulation.settings.photon_transport.active`. Electron ionization follows the lower-energy electron first by default, from [@ilhamv] and [@melekderman]
+- **Material inputs.** Replace `element_composition` and `nuclide_composition` with a single `number_density` mapping. You can mix elements and nuclides, supply `mass_density`, or use `mass_fractions` with a total `density`, from [@hansenkyle]
+- **Execution.** Data-heavy models compile faster, and sampling from many sources takes less time. A change to angular sampling can change individual particle histories for the same random seed, from [@ilhamv] and [@nglaser3]
+- **GPU execution.** Updated the transport kernels for the current data model and Harmonize runtime and checked GPU results against CPU regressions. Fixed-source GPU runs now require `N_batch >= 2` for uncertainty estimates, from [@braxtoncuneo] and [@ilhamv]
+- **Tallies.** Surface-crossing tallies now accept mesh filters. Collision tallies are now called interaction tallies and cover both discrete and condensed interactions. For large MPI tallies, use `tally_reduction_chunks` to split reductions into smaller messages, from [@massimolarsen] and [@ilhamv]
+- **Uncertainty estimates.** Tally variances use more stable statistics across MPI ranks. Fixed-source runs with multiple time censuses require `N_batch >= 2`, from [@ilhamv]
+- **Runs and output.** HDF5 output records performance metrics, data-loading time, and the Git revision. Replace `--runtime_output` with `--no-tally_output` for runs without tally output. Use `--N_active` to override the number of active eigenvalue cycles, from [@ilhamv] and [@melekderman]
 
 ### Removed
 
-- Caching of the `souce_loop` function is removed for GPU execution, from [@braxtoncuneo]
-- Caching of the `bank_active_particle` function, from [@braxtoncuneo]
-- Remove empty mcdc_get and mcdc_set members, from [@ilhamv]
+- **GPU kernel caching.** Disabled caching for the GPU `source_loop` and `bank_active_particle` functions, from [@braxtoncuneo]
 
 ### Fixed
 
-- Use particle-specific cross sections for track-length reaction scores ([#583](https://github.com/mcdc-project/mcdc/issues/583)), from [@ilhamv]
-- Fix track-length tallies scoring track segments before entry into their mesh or time window, preventing incorrect scores and out-of-bounds writes that could corrupt geometry lookup data, from [@ilhamv]
-- Fix delayed neutron data preparation, from [@hansenkyle]
-- Preserve very low particle energies when converting from speed by avoiding floating-point cancellation in the relativistic kinetic-energy calculation, from [@ilhamv]
-- Prevent particles from becoming trapped at zero-distance crossings of quadratic surfaces, from [@ilhamv]
-- Fix tallies not applying their particle-type filter during scoring, from [@melekderman]
-- Fix collision tally energy filtering to use the incident energy, from [@melekderman]
-- Fix electron-ionization energy sampling, change the policy from [@melekderman]
-- Fix track-length tallies skipping tracks shorter than the time coincidence tolerance, which zeroed electron flux tallies, from [@melekderman]
-- Restore the Lockwood regression case to the 1 MeV benchmark and regenerate its answer, from [@melekderman]
-- Fix tabulated distribution sampling at the first CDF point, from [@melekderman]
-- Fix multi-table distribution sampling when the incident energy equals the first grid point, which used the last grid point as the lower bound and could fail or return wrong values, from [@melekderman]
-- Fix element densities when collapsing a nuclide composition into elements, which counted nuclides with a shared symbol prefix (e.g., `Cr52` as carbon, `He4` as hydrogen), from [@melekderman]
-- Correct ACEtk electron data loading units, elastic cross-section assignments, and CDF dataset names, from [@massimolarsen]
-- Improve tally variance accuracy with stable online statistics and parallel moment merging; require multiple batches for fixed-source time-census and GPU transport, from [@ilhamv]
-- Fix UCX transport errors in MPI runs on the unit-test and Numba-support CI workflows by restricting `UCX_TLS` to `self,sm,tcp`, from [@melekderman]
-- Fix the generation of dispatch function handles when compiling for GPU, from [@braxtoncuneo]
-- Fix use of default parameter values for `evaluate_data` and `evaluate_table`, from [@braxtoncuneo]
-- Fix use of `numba-hip`-incompatible np.log10 calls in proton condensed interactions, from [@braxtoncuneo]
-
-### Security
+- **Data and tracking.** Corrected delayed-neutron precursor group indexing, neutron ACE interpolation defaults, and sampling at the first point of tabulated distributions. Fixed element-density mix-ups such as counting chromium as carbon, loss of very low kinetic energies, and particles getting stuck on quadratic surfaces. Corrected proton stopping-power units, from [@hansenkyle], [@ilhamv], [@melekderman], and [@massimolarsen]
+- **Electron transport.** Corrected excessive large-angle scattering, ionization energy sampling, and energy units and elastic cross sections in electron data conversion. Restored the 1 MeV Lockwood regression case, from [@DouglasHouser], [@melekderman], [@massimolarsen], and [@ilhamv]
+- **Tally scoring.** Tallies now respect particle-type filters and use the incident state for interaction filters. Track-length tallies use the correct species’ cross sections, count short electron tracks, and score only inside the requested mesh and time window, from [@melekderman] and [@ilhamv]
+- **GPU compatibility.** Fixed GPU dispatch during compilation and a HIP incompatibility in proton condensed interactions, from [@braxtoncuneo]
+- **Progress reporting.** Corrected the run progress counter, from [@massimolarsen]
 
 ## [0.15.3] - 2026-09-27
 
