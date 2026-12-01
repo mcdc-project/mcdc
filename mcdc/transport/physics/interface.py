@@ -57,6 +57,44 @@ def macro_xs(reaction_type, particle_container, simulation, data):
 
 
 @njit
+def total_xs(particle_container, simulation, data):
+    """Return the total macroscopic cross section used to sample collisions."""
+    particle_type = particle_container[0]["particle_type"]
+    if particle_type == PARTICLE_NEUTRON:
+        return neutron.macro_xs(
+            NEUTRON_REACTION_TOTAL, particle_container, simulation, data
+        )
+    elif is_electron_like(particle_type):
+        return electron.macro_xs(
+            ELECTRON_REACTION_TOTAL, particle_container, simulation, data
+        )
+    elif particle_type == PARTICLE_PROTON:
+        return proton.macro_xs(
+            PROTON_REACTION_TOTAL, particle_container, simulation, data
+        )
+    elif particle_type == PARTICLE_PHOTON:
+        return photon.macro_xs(
+            PHOTON_REACTION_TOTAL, particle_container, simulation, data
+        )
+    return 0.0
+
+
+@njit
+def capture_xs(particle_container, simulation, data):
+    """Return the macroscopic capture cross section for the incident species."""
+    particle_type = particle_container[0]["particle_type"]
+    if particle_type == PARTICLE_NEUTRON:
+        return neutron.macro_xs(
+            NEUTRON_REACTION_CAPTURE, particle_container, simulation, data
+        )
+    elif particle_type == PARTICLE_PROTON:
+        return proton.macro_xs(
+            PROTON_REACTION_CAPTURE, particle_container, simulation, data
+        )
+    return 0.0
+
+
+@njit
 def neutron_production_xs(reaction_type, particle_container, simulation, data):
     particle = particle_container[0]
     if particle["particle_type"] == PARTICLE_NEUTRON:
@@ -73,18 +111,7 @@ def neutron_production_xs(reaction_type, particle_container, simulation, data):
 
 @njit
 def collision_distance(particle_container, simulation, data):
-    particle = particle_container[0]
-
-    # Get total cross-section
-    SigmaT = 0.0
-    if particle["particle_type"] == PARTICLE_NEUTRON:
-        SigmaT = macro_xs(NEUTRON_REACTION_TOTAL, particle_container, simulation, data)
-    elif is_electron_like(particle["particle_type"]):
-        SigmaT = macro_xs(ELECTRON_REACTION_TOTAL, particle_container, simulation, data)
-    elif particle["particle_type"] == PARTICLE_PROTON:
-        SigmaT = macro_xs(PROTON_REACTION_TOTAL, particle_container, simulation, data)
-    elif particle["particle_type"] == PARTICLE_PHOTON:
-        SigmaT = macro_xs(PHOTON_REACTION_TOTAL, particle_container, simulation, data)
+    SigmaT = total_xs(particle_container, simulation, data)
 
     # Vacuum material?
     if SigmaT == 0.0:

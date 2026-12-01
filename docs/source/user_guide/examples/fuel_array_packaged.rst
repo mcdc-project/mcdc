@@ -7,32 +7,23 @@ Packaged Fuel Array (Universe and Lattice)
 Problem Description
 ===================
 
-A three-dimensional fixed-source problem featuring two identical fuel
-assemblies placed side-by-side inside a water-filled box.  Each
-assembly uses a composite "shooting-star" fuel geometry built from the
-union of two orthogonal cylinders enclosed by a cladding sphere.
+A three-dimensional fixed-source problem featuring two identical fuel assemblies placed side-by-side inside a water-filled box.
+Each assembly uses a composite "shooting-star" fuel geometry built from the union of two orthogonal cylinders enclosed by a cladding sphere.
 
-This example demonstrates MC/DC's **universe**, **translation**, and
-**rotation** capabilities for constructive solid geometry (CSG)
-packaging.
+This example demonstrates MC/DC's **universe**, **translation**, and **rotation** capabilities for constructive solid geometry (CSG) packaging.
 
 Geometry and Materials
 ======================
 
-The global domain is a rectangular box:
-:math:`x \in [-10,10]`, :math:`y \in [-5,5]`, :math:`z \in [-5,5]` cm,
-with vacuum boundary conditions.
+The global domain is a rectangular box: :math:`x \in [-10,10]`, :math:`y \in [-5,5]`, :math:`z \in [-5,5]` cm, with vacuum boundary conditions.
 
 Each assembly is defined as a universe containing three cells:
 
-1. **Fuel** — union of a z-aligned and an x-aligned cylinder
-   (radius 1 cm, half-length 5 cm).
+1. **Fuel** — union of a z-aligned and an x-aligned cylinder (radius 1 cm, half-length 5 cm).
 2. **Cladding** — spherical shell (radius 3 cm) surrounding the fuel.
 3. **Water** — region outside the cladding sphere.
 
-The left assembly is translated to :math:`(-5,0,0)` cm;
-the right assembly is translated to :math:`(+5,0,0)` cm and rotated
-:math:`10°` about the :math:`y`-axis.
+The left assembly is translated to :math:`(-5,0,0)` cm; the right assembly is translated to :math:`(+5,0,0)` cm and rotated :math:`10°` about the :math:`y`-axis.
 
 .. list-table:: Cross-section data (mono-energetic, cm\ :sup:`-1`)
    :widths: 20 15 15 15 15
@@ -90,8 +81,8 @@ Quantities of Interest
 Reference Solution
 ==================
 
-No analytical reference.  The geometry can be verified using MC/DC's
-built-in ``simulation.visualize_model()`` method to render the CSG model.
+No analytical reference.
+The geometry can be verified using MC/DC's built-in ``simulation.visualize_model()`` method to render the CSG model.
 
 Step-by-Step Walkthrough
 ========================
@@ -104,8 +95,7 @@ Step-by-Step Walkthrough
    :linenos:
    :lineno-match:
 
-Three mono-energetic materials: fissile fuel, a scattering cladding, and
-water moderator.
+Three mono-energetic materials: fissile fuel, a scattering cladding, and water moderator.
 
 **2. Assembly Geometry — Shooting-Star CSG (lines 29–54)**
 
@@ -115,10 +105,10 @@ water moderator.
    :linenos:
    :lineno-match:
 
-The fuel region is the **union** of a z-cylinder and an x-cylinder (the
-"shooting star").  The cladding fills the sphere minus the fuel.
-Water fills outside the sphere.  These three cells form a reusable
-**universe**.
+The fuel region is the **union** of a z-cylinder and an x-cylinder (the "shooting star").
+The cladding fills the sphere minus the fuel.
+Water fills outside the sphere.
+These three cells form a reusable **universe**.
 
 **3. Packaging with Universe, Translation, and Rotation (lines 56–80)**
 
@@ -143,8 +133,7 @@ The assembly universe is placed twice using ``mcdc.Cell(..., fill=assembly)``:
    :linenos:
    :lineno-match:
 
-A point-like source near the centre, a structured mesh tally for the
-:math:`(x,z)`-plane fission rate, and 1 000 particles in 2 batches.
+A point-like source near the centre, a structured mesh tally for the :math:`(x,z)`-plane fission rate, and 1 000 particles in 2 batches.
 The ``active_bank_buffer`` accommodates fission-born particles.
 
 **5. Optional Visualization (lines 107–end)**
@@ -155,8 +144,7 @@ The ``active_bank_buffer`` accommodates fission-born particles.
    :linenos:
    :lineno-match:
 
-Set ``visualize = True`` to render the CSG geometry with
-``simulation.visualize_model()`` instead of running the transport.
+Set ``visualize = True`` to render the CSG geometry with ``simulation.visualize_model()`` instead of running the transport.
 
 **What to try:**
 
@@ -185,5 +173,4 @@ From inside ``examples/fuel_array_packaged`` run::
 Expected Output
 ===============
 
-An HDF5 mesh tally and optional visualization images produced by the
-``simulation.visualize_model()`` method when run with visualization enabled.
+An HDF5 mesh tally and optional visualization images produced by the ``simulation.visualize_model()`` method when run with visualization enabled.

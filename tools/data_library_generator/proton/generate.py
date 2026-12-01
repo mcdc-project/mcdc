@@ -39,6 +39,7 @@ from data_library_generator.common.batch import (
     ConversionErrors,
     ace_input_directory,
     add_keep_going_option,
+    mpi_configuration,
 )
 from data_library_generator.common.hdf5_writer import (
     atomic_file,
@@ -364,7 +365,7 @@ def main():
         help="Label ACE source provenance; default: recognize the header or use unknown",
     )
     add_keep_going_option(parser)
-    args = parser.parse_args()
+    args, comm, rank, size = mpi_configuration(parser)
 
     for variable in ("MCDC_PSTAR_LIB", "MCDC_LIB"):
         if not os.getenv(variable):
@@ -384,12 +385,18 @@ def main():
         selected = set(args.only)
         ace_files = [path for path in ace_files if path.name in selected]
 
-    print(
-        f"ACE directory: {ace_dir}\nPSTAR directory: {pstar_dir}\n"
-        f"Output directory: {output_dir}\n"
+    if rank == 0:
+        print(
+            f"ACE directory: {ace_dir}\nPSTAR directory: {pstar_dir}\n"
+            f"Output directory: {output_dir}\n"
+        )
+    failures = ConversionErrors(parser, keep_going=args.keep_going, comm=comm)
+    progress = tqdm(
+        ace_files[rank::size],
+        disable=args.verbose or rank != 0,
+        desc="Rank 0" if size > 1 else None,
+        unit="file",
     )
-    failures = ConversionErrors(parser, keep_going=args.keep_going)
-    progress = tqdm(ace_files, disable=args.verbose, unit="file")
     for path in progress:
         progress.set_postfix_str(path.name)
         try:
@@ -397,14 +404,17 @@ def main():
                 path,
                 output_dir,
                 pstar_dir,
-                args.verbose,
+                args.verbose and rank == 0,
                 args.rewrite,
                 source_library=args.source_library,
             )
         except (ValueError, OSError, AttributeError) as error:
             failures.handle(path.name, error, progress=progress)
 
-    for symbol, A, awr in PSTAR_ONLY_ISOTOPES:
+    if comm is not None:
+        comm.Barrier()
+    pstar_targets = PSTAR_ONLY_ISOTOPES if rank == 0 else ()
+    for symbol, A, awr in pstar_targets:
         filename = f"proton-{symbol}{A}.h5"
         try:
             out = process_pstar_only_file(
@@ -416,7 +426,8 @@ def main():
             failures.handle(filename, error)
 
     failures.finish()
-    print(f"\nDone. {len(ace_files)} ACE files processed.")
+    if rank == 0:
+        print(f"\nDone. {len(ace_files)} ACE files processed.")
 
 
 if __name__ == "__main__":

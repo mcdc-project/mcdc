@@ -190,8 +190,8 @@ Proton inelastic scattering
      - Distribution
      - Outgoing proton energy or joint energy-angle distribution; multiple spectra use a :ref:`mixture <distribution-mixture>`.
 
-Multiplicity is positive. A constant integer is used when the count is fixed;
-an energy-dependent yield uses a nonnegative Data table or polynomial.
+Multiplicity is positive.
+A constant integer is used when the count is fixed; an energy-dependent yield uses a nonnegative Data table or polynomial.
 For energy-only spectra, the angular distribution is sampled independently at the incident energy.
 
 Electron reactions

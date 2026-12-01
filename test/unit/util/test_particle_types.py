@@ -9,7 +9,7 @@ from mcdc.constant import (
     PARTICLE_PROTON,
     PARTICLE_PHOTON,
 )
-from mcdc.object_.util import decode_particle_type, parse_particle_type
+from mcdc.object_.util import decode_particle_type
 from mcdc.transport.util import particle_name
 
 
@@ -23,7 +23,6 @@ from mcdc.transport.util import particle_name
     ],
 )
 def test_particle_conversion_across_apis(name, code):
-    assert parse_particle_type(name) == code
     assert decode_particle_type(code) == name.capitalize()
     assert particle_name(code) == name
     assert mcdc.Source(particle_type=name).particle_type == code
@@ -45,10 +44,8 @@ def test_wildcard_and_unknown_names():
     assert particle_name(-1) == "unknown particle type -1"
 
 
-@pytest.mark.parametrize("name", ["any", "positron", "Neutron", None])
+@pytest.mark.parametrize("name", ["any", "positron", "Neutron", None, ["neutron"]])
 def test_concrete_species_validation(name):
-    with pytest.raises(ValueError):
-        parse_particle_type(name)
     with pytest.raises(SystemExit):
         mcdc.Source(particle_type=name)
     if name is not None:

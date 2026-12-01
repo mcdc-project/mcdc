@@ -4,8 +4,7 @@
 Batch Job Scripts
 =================
 
-This page provides ready-to-use batch script templates for running MC/DC on
-HPC systems with the three most common job schedulers: Slurm, Flux, and LSF.
+This page provides ready-to-use batch script templates for running MC/DC on HPC systems with the three most common job schedulers: Slurm, Flux, and LSF.
 
 Each template follows the same workflow:
 
@@ -13,15 +12,13 @@ Each template follows the same workflow:
 #. Activate the Python environment.
 #. Launch MC/DC with the appropriate MPI wrapper.
 
-Adapt the resource requests (nodes, tasks, GPUs, wall-time, queue) to your
-allocation and problem size.
+Adapt the resource requests (nodes, tasks, GPUs, wall-time, queue) to your allocation and problem size.
 
 
 Slurm
 -----
 
-`Slurm <https://slurm.schedmd.com/>`_ is widely used on LLNL's Quartz and Dane,
-as well as many university and national lab clusters.
+`Slurm <https://slurm.schedmd.com/>`_ is widely used on LLNL's Quartz and Dane, as well as many university and national lab clusters.
 
 **CPU-only (Numba mode):**
 
@@ -60,8 +57,7 @@ as well as many university and national lab clusters.
 Flux
 ----
 
-`Flux <https://flux-framework.org/>`_ is the scheduler on LLNL's Tioga and
-El Capitan systems (AMD MI250X / MI300A GPUs).
+`Flux <https://flux-framework.org/>`_ is the scheduler on LLNL's Tioga and El Capitan systems (AMD MI250X / MI300A GPUs).
 
 **CPU-only:**
 
@@ -93,8 +89,7 @@ This launches MC/DC on 2 nodes with 8 GPUs total (4 per node) on the MI300A part
 LSF
 ---
 
-`LSF <https://www.ibm.com/docs/en/spectrum-lsf/10.1.0>`_ is used on LLNL's
-Lassen (IBM POWER9 + Nvidia V100).
+`LSF <https://www.ibm.com/docs/en/spectrum-lsf/10.1.0>`_ is used on LLNL's Lassen (IBM POWER9 + Nvidia V100).
 
 **CPU-only:**
 
@@ -133,14 +128,9 @@ This runs MC/DC on 1 node with 4 GPUs using the asynchronous scheduler.
 Tips
 ----
 
-* **Start small:** Test with a short wall-time and few particles before
-  submitting large production runs.
-* **Use caching:** Adding ``--caching`` saves Numba-compiled binaries so that
-  subsequent runs skip the JIT compilation step.
-* **Clear cache when updating MC/DC:** If you update the code, run once with
-  ``--clear_cache --caching`` to regenerate binaries.
-* **Check module order:** On some systems the order of ``module load`` commands
-  matters. Load the compiler/MPI module before CUDA/ROCm.
-* **Interactive debugging:** Request an interactive node first
-  (``salloc``, ``flux alloc``, or ``lalloc``) to test your command before
-  committing to a batch job.
+* **Start small:** Test with a short wall-time and few particles before submitting large production runs.
+* **Use caching:** Adding ``--caching`` saves Numba-compiled binaries so that subsequent runs skip the JIT compilation step.
+* **Clear cache when updating MC/DC:** If you update the code, run once with ``--clear_cache --caching`` to regenerate binaries.
+* **Check module order:** On some systems the order of ``module load`` commands matters.
+  Load the compiler/MPI module before CUDA/ROCm.
+* **Interactive debugging:** Request an interactive node first (``salloc``, ``flux alloc``, or ``lalloc``) to test your command before committing to a batch job.

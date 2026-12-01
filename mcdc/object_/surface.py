@@ -9,9 +9,8 @@ from numpy.typing import ArrayLike, NDArray
 ####
 
 from mcdc.constant import (
-    BC_NONE,
-    BC_REFLECTIVE,
-    BC_VACUUM,
+    BC_TYPE_BY_NAME,
+    BC_TYPE_NAME_PAIRS,
     SURFACE_CYLINDER_X,
     SURFACE_CYLINDER_Y,
     SURFACE_CYLINDER_Z,
@@ -146,12 +145,10 @@ class Surface(MCDCObject):
         self.name = name or "(Unnamed surface)"
 
         # Boundary condition
-        if boundary_condition == "none":
-            self.boundary_condition = BC_NONE
-        elif boundary_condition == "vacuum":
-            self.boundary_condition = BC_VACUUM
-        elif boundary_condition == "reflective":
-            self.boundary_condition = BC_REFLECTIVE
+        try:
+            self.boundary_condition = BC_TYPE_BY_NAME[boundary_condition]
+        except (KeyError, TypeError):
+            print_error(f"Unknown boundary condition: {boundary_condition}")
 
         # Quadric surface coefficients
         self.A = 0.0
@@ -974,9 +971,6 @@ def _get_cone_half_angle(t_sq: float) -> float:
 def decode_BC_type(type_):
     """Return the display name for a packed boundary-condition code."""
 
-    if type_ == BC_NONE:
-        return "None"
-    elif type_ == BC_VACUUM:
-        return "Vacuum"
-    elif type_ == BC_REFLECTIVE:
-        return "Reflective"
+    for code, name in BC_TYPE_NAME_PAIRS:
+        if type_ == code:
+            return name.capitalize()

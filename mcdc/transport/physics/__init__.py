@@ -1,6 +1,8 @@
 from .interface import (
     particle_speed,
     macro_xs,
+    total_xs,
+    capture_xs,
     neutron_production_xs,
     collision_distance,
     collision,

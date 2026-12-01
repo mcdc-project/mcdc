@@ -24,26 +24,23 @@ from mcdc.constant import (
     MESH_UNIFORM,
     PI,
     PARTICLE_ANY,
-    SCORE_FLUX,
-    SCORE_DENSITY,
-    SCORE_COLLISION,
-    SCORE_CAPTURE,
-    SCORE_FISSION,
-    SCORE_CURRENT_NET,
-    SCORE_ENERGY_DEPOSITION,
-    SCORE_CURRENT_IN,
-    SCORE_CURRENT_OUT,
+    PARTICLE_TYPE_BY_NAME,
+    SCORE_TYPE_BY_NAME,
+    SCORE_TYPE_NAME_PAIRS,
     SUPPORTED_SCORES,
     SUPPORTED_SCORES_SURFACE_CROSSING,
     SUPPORTED_SCORES_TRACKLENGTH,
     SUPPORTED_SCORES_INTERACTION,
+    SURFACE_PLANE_X,
+    SURFACE_PLANE_Y,
+    SURFACE_PLANE_Z,
     TALLY_SURFACE_CROSSING,
     TALLY_INTERACTION,
     TALLY_TRACKLENGTH,
 )
 from mcdc.object_.mesh import MeshBase, MeshStructured, MeshUniform
 from mcdc.object_.base import MCDCPolymorphic
-from mcdc.object_.util import parse_particle_type, decode_particle_type
+from mcdc.object_.util import decode_particle_type
 from mcdc.print_ import print_1d_array, print_error
 
 
@@ -70,7 +67,8 @@ class Tally(MCDCPolymorphic):
     cell : Cell, optional
         Cell filter.
     mesh : MeshBase, optional
-        Spatial mesh filter for track-length or interaction tallies.
+        Spatial mesh filter. For surface-crossing scores, the mesh is 2D in the
+        plane of a ``PlaneX``, ``PlaneY``, or ``PlaneZ`` surface filter.
     mu : sequence of float, optional
         Polar-cosine bin boundaries.
     azi : sequence of float, optional
@@ -153,6 +151,36 @@ class Tally(MCDCPolymorphic):
 
     With both filters, the surface selects where crossings are scored, while the
     cell determines whether each crossing is incoming or outgoing.
+
+    A surface-crossing tally mesh is 2D in the plane of its ``PlaneX``,
+    ``PlaneY``, or ``PlaneZ`` surface filter: the plane's normal axis is
+    omitted. Bin the current crossing the upper surface on an x-y mesh:
+
+    >>> face_mesh = mcdc.MeshUniform(x=(-1.0, 0.2, 10), y=(-1.0, 0.2, 10))
+    >>> upper_plane_current = mcdc.Tally(
+    ...     surface=upper,
+    ...     mesh=face_mesh,
+    ...     scores=["current-in", "current-out"],
+    ... )
+
+    Each crossing is scored in the mesh bin where it hits the plane; crossings
+    outside the mesh are not scored. Without a cell filter, every crossing of the
+    plane inside the mesh is scored, and the surface normal determines whether it
+    is incoming or outgoing.
+
+    Add a cell filter to score only crossings that enter or leave that cell:
+
+    >>> upper_face_current = mcdc.Tally(
+    ...     surface=upper,
+    ...     cell=cell,
+    ...     mesh=face_mesh,
+    ...     scores=["current-out"],
+    ... )
+
+    Crossings of the plane outside the cell are then not scored, even where the
+    mesh covers them. Surface-crossing scores need the plane surface filter to
+    use a mesh; ``cell`` and ``mesh`` alone are supported for track-length and
+    interaction scores.
 
     Score energy deposition with both cell and mesh filters:
 
@@ -248,7 +276,7 @@ class Tally(MCDCPolymorphic):
             if surface is None and cell is None:
                 print_error("Surface-crossing tally needs surface or cell filter.")
             if mesh is not None:
-                print_error("Surface-crossing tally does not support mesh filter.")
+                _check_surface_mesh(surface, mesh)
 
         if tally_type == TALLY_INTERACTION:
             if surface is not None:
@@ -287,36 +315,15 @@ class Tally(MCDCPolymorphic):
         self.name = name or "(Unnamed tally)"
 
         # Set scores
-        self.scores = []
-        for score in scores:
-            if score == "flux":
-                self.scores.append(SCORE_FLUX)
-            elif score == "density":
-                self.scores.append(SCORE_DENSITY)
-            elif score == "collision":
-                self.scores.append(SCORE_COLLISION)
-            elif score == "capture":
-                self.scores.append(SCORE_CAPTURE)
-            elif score == "fission":
-                self.scores.append(SCORE_FISSION)
-            elif score == "current-net":
-                self.scores.append(SCORE_CURRENT_NET)
-            elif score == "current-in":
-                self.scores.append(SCORE_CURRENT_IN)
-            elif score == "current-out":
-                self.scores.append(SCORE_CURRENT_OUT)
-            elif score == "energy_deposition":
-                self.scores.append(SCORE_ENERGY_DEPOSITION)
-            else:
-                print_error(f"Unknown tally score: {score}")
+        self.scores = [SCORE_TYPE_BY_NAME[score] for score in scores]
 
         # Particle filter
         if particle_type is None:
             self.particle_type = PARTICLE_ANY
         else:
             try:
-                self.particle_type = parse_particle_type(particle_type)
-            except ValueError:
+                self.particle_type = PARTICLE_TYPE_BY_NAME[particle_type]
+            except (KeyError, TypeError):
                 print_error(f"Unsupported tally particle type: {particle_type}")
 
         # Phase-space filters
@@ -447,30 +454,43 @@ class Tally(MCDCPolymorphic):
         return text
 
 
+def _check_surface_mesh(surface, mesh):
+    """Require a 2D mesh in the plane of a PlaneX, PlaneY, or PlaneZ surface filter."""
+    normal_axis = {SURFACE_PLANE_X: "x", SURFACE_PLANE_Y: "y", SURFACE_PLANE_Z: "z"}
+    if surface is None or surface.type not in normal_axis:
+        print_error(
+            "Surface-crossing tally mesh filter needs a PlaneX, PlaneY, or PlaneZ "
+            "surface filter."
+        )
+    axis = normal_axis[surface.type]
+
+    # The normal axis must be omitted: one bin spanning (-INF, INF)
+    if isinstance(mesh, MeshUniform):
+        start = getattr(mesh, f"{axis}0")
+        width = getattr(mesh, f"d{axis}")
+        N = getattr(mesh, f"N{axis}")
+        omitted = N == 1 and start <= -INF and start + width >= INF
+    else:
+        grid = getattr(mesh, axis)
+        omitted = len(grid) == 2 and grid[0] <= -INF and grid[-1] >= INF
+    if not omitted:
+        print_error(
+            f"Surface-crossing tally mesh on a Plane{axis.upper()} surface must "
+            f"omit the {axis} axis (2D in the plane)."
+        )
+
+
 def decode_score_type(type_, lower_case=False):
     """Return the display or input name for a packed tally-score code."""
 
-    if type_ == SCORE_FLUX:
-        return "Flux" if not lower_case else "flux"
-    elif type_ == SCORE_DENSITY:
-        return "Density" if not lower_case else "density"
-    elif type_ == SCORE_COLLISION:
-        return "Collision" if not lower_case else "collision"
-    elif type_ == SCORE_CAPTURE:
-        return "Capture" if not lower_case else "capture"
-    elif type_ == SCORE_FISSION:
-        return "Fission" if not lower_case else "fission"
-    elif type_ == SCORE_CURRENT_NET:
-        return "Current net" if not lower_case else "current-net"
-    elif type_ == SCORE_CURRENT_IN:
-        return "Current in" if not lower_case else "current-in"
-    elif type_ == SCORE_CURRENT_OUT:
-        return "Current out" if not lower_case else "current-out"
-    elif type_ == SCORE_ENERGY_DEPOSITION:
-        return "Energy deposition" if not lower_case else "energy_deposition"
-    else:
-        print_error(f"Unknown tally score code: {type_}")
-        return "Unknown score"
+    for code, name in SCORE_TYPE_NAME_PAIRS:
+        if type_ == code:
+            if lower_case:
+                return name
+            return name.replace("-", " ").replace("_", " ").capitalize()
+
+    print_error(f"Unknown tally score code: {type_}")
+    return "Unknown score"
 
 
 # ======================================================================================
@@ -488,7 +508,7 @@ class TallySurfaceCrossing(Tally):
     # MC/DC framework metadata
     label = "surface_crossing_tally"
     sub_type = TALLY_SURFACE_CROSSING
-    non_numba = ["surface", "cell"]
+    non_numba = ["surface", "cell", "mesh"]
 
     surface: Surface | NoneType  # Non-numba
     surface_filtered: bool
@@ -498,10 +518,21 @@ class TallySurfaceCrossing(Tally):
     cell_filtered: bool
     cell_filter_ID: int
 
+    mesh: MeshBase | NoneType  # Non-numba
+    mesh_filtered: bool
+    mesh_filter_type: int
+    mesh_filter_ID: int
+
+    # Mesh filter strides
+    mesh_stride_z: int
+    mesh_stride_y: int
+    mesh_stride_x: int
+
     def __init__(
         self,
         surface: Surface | NoneType = None,
         cell: Cell | NoneType = None,
+        mesh: MeshBase | NoneType = None,
         name: str = "",
         scores: list[str] = ["flux"],
         mu: Sequence[float] | NoneType = None,
@@ -511,6 +542,10 @@ class TallySurfaceCrossing(Tally):
         energy: Sequence[float] | str | NoneType = None,
         time: Sequence[float] | NoneType = None,
     ) -> None:
+        spatial_shape = None
+        if mesh is not None:
+            spatial_shape = (mesh.Nx, mesh.Ny, mesh.Nz)
+
         super().__init__(
             name,
             scores,
@@ -520,6 +555,7 @@ class TallySurfaceCrossing(Tally):
             particle_type=particle_type,
             energy=energy,
             time=time,
+            spatial_shape=spatial_shape,
         )
 
         # ==============================================================================
@@ -528,12 +564,19 @@ class TallySurfaceCrossing(Tally):
 
         self.surface = surface
         self.cell = cell
+        self.mesh = mesh
 
         # Default, no filter
         self.surface_filtered = False
         self.surface_filter_ID = -1
         self.cell_filtered = False
         self.cell_filter_ID = -1
+        self.mesh_filtered = False
+        self.mesh_filter_ID = -1
+        self.mesh_filter_type = -1
+        self.mesh_stride_z = -1
+        self.mesh_stride_y = -1
+        self.mesh_stride_x = -1
 
         # Set surface filter
         if surface:
@@ -550,6 +593,17 @@ class TallySurfaceCrossing(Tally):
             if not self.surface_filtered:
                 for boundary_surface in cell.surfaces:
                     boundary_surface.surface_crossing_tallies.append(self)
+
+        # Mesh filter
+        if mesh:
+            self.mesh_filtered = True
+            self.mesh_filter_type = mesh.sub_type
+
+            # Mesh strides
+            N_score = len(self.scores)
+            self.mesh_stride_z = N_score
+            self.mesh_stride_y = N_score * mesh.Nz
+            self.mesh_stride_x = N_score * mesh.Nz * mesh.Ny
 
     def _compile_into_simulation(self, simulation) -> bool:
         # Already compiled?
@@ -568,6 +622,12 @@ class TallySurfaceCrossing(Tally):
             cell._compile_into_simulation(simulation)
             self.cell_filter_ID = cell.ID
 
+        # Set mesh ID
+        mesh = self.mesh
+        if mesh:
+            mesh._compile_into_simulation(simulation)
+            self.mesh_filter_ID = mesh.ID
+
         return True
 
     def __repr__(self) -> str:
@@ -577,6 +637,8 @@ class TallySurfaceCrossing(Tally):
             text += f"  - Surface filter: {self.surface.name}\n"
         if isinstance(self.cell, Cell):
             text += f"  - Cell filter: {self.cell.name}\n"
+        if self.mesh:
+            text += f"  - Mesh: {self.mesh.name}\n"
         text += super()._phasespace_filter_text()
         text += f"  - Bin shape [mu, azi, energy, time, score]: {self.bin_shape} \n"
         return text

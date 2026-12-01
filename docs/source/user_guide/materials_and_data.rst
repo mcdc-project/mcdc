@@ -20,8 +20,8 @@ The composition identifies the physical constituents whose library records provi
 Continuous-energy transport physics data are read from a library that uses MC/DC's internal cross-section format.
 Material data is loaded by listing either isotopes (e.g. :code:`U235`) or elements (e.g. :code:`C`), which uses that element's natural isotopic abundance for neutron transport, or that element's data for electron and photon transport.
 Material composition is given by the atom densities (``number_density``) in atoms/(barn cm), mass densities (``mass_density``) in g/cc, or mass fractions (``mass_fractions``) combined with total material ``density`` in g/cc.
-Mass inputs use library nuclide weights, with natural-element weights averaged over the natural isotope abundances.
-The corresponding nuclide files must be available even for transport using element data.
+Mass inputs use library nuclide weights, with natural-element weights averaged over isotope abundances for neutron or proton transport.
+For photon and electron transport alone, natural elements use the atomic weights in their element data files.
 
 If both an element and one or more of its isotopes are specified, the densities are summed.
 Element/nuclide names are not checked when the Material is created, so custom elements or nuclides can be used; a name missing from the data library raises an error when the simulation is compiled.

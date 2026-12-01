@@ -6,6 +6,7 @@ import mcdc
 import mcdc.numba_types as type_
 from mcdc.constant import PARTICLE_PROTON
 import mcdc.transport.physics.proton.native as proton_native
+from mcdc.transport.tally.score import tracklength
 
 
 def _write_tabulated_distribution(group, *, energy, value, pdf):
@@ -108,7 +109,12 @@ def capture_model(tmp_path, monkeypatch, prepare_simulation, neutron_library):
         simulation.settings.proton_transport.active = True
         simulation.settings.neutron_transport.active = True
 
-    simulation_container, data = prepare_simulation(cells=[cell], configure=configure)
+    tally = mcdc.Tally(
+        scores=["collision", "capture", "fission"], particle_type="proton"
+    )
+    simulation_container, data = prepare_simulation(
+        cells=[cell], tallies=[tally], configure=configure
+    )
     return simulation_container[0], data
 
 
@@ -142,6 +148,17 @@ def _make_interaction_data(particle):
         incident[name] = particle[name]
     interaction[0]["incident_particle"] = incident
     return interaction
+
+
+def test_proton_tracklength_scores(capture_model):
+    simulation, data = capture_model
+    tally = simulation["tallies"][0]
+    particle = _make_particle(1.0e6, w=2.0)
+    tracklength(particle, 3.0, tally, simulation, data)
+
+    # At unit density the total and capture cross sections are 2 and 0.5 / cm.
+    start = tally["bin_offset"]
+    np.testing.assert_allclose(data[start : start + 3], [12.0, 3.0, 0.0])
 
 
 def test_capture_deposition_includes_q_value(capture_model):

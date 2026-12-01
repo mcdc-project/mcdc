@@ -64,6 +64,20 @@ Use ``--keep-going`` to process the remaining inputs and summarize all failed co
 Successful conversions are retained, and the command returns a nonzero exit status if any conversion fails.
 Error messages identify the source input and include reaction or distribution context when available.
 
+MPI conversion
+^^^^^^^^^^^^^^
+
+The neutron and proton generators support parallel conversion with ``mpi4py`` and ``--mpi``.
+From the neutron or proton generator directory:
+
+.. code-block:: sh
+
+   mpiexec -n 4 python generate.py --mpi
+
+Files are distributed evenly across all processes; rank 0 displays progress for its share.
+Input and output directories must be accessible from all participating nodes.
+Omit ``--mpi`` for serial conversion.
+
 ACE source-library labels
 -------------------------
 

@@ -228,11 +228,9 @@ A minimal class has a label, annotated fields, and initialized values:
            self.strength = 1.0
 
 Add an annotated field for the object to its owner and instantiate it with the owner.
-Simulation-wide transport techniques belong to the ``Technique`` aggregate,
-which is itself owned by ``Simulation``.
+Simulation-wide transport techniques belong to the ``Technique`` aggregate, which is itself owned by ``Simulation``.
 The embedded object participates in recursive compilation but does not require a registry branch or object ID.
-This Python ownership hierarchy is preserved under the packed
-``simulation["technique"]`` record.
+This Python ownership hierarchy is preserved under the packed ``simulation["technique"]`` record.
 
 .. code-block:: python
 
@@ -242,9 +240,7 @@ This Python ownership hierarchy is preserved under the packed
        def __init__(self):
            self.new_technique = NewTechnique()
 
-The corresponding user and runtime interfaces are
-``simulation.technique.new_technique(...)`` and
-``simulation["technique"]["new_technique"]``.
+The corresponding user and runtime interfaces are ``simulation.technique.new_technique(...)`` and ``simulation["technique"]["new_technique"]``.
 
 If the embedded object refers to an ``MCDCObject``, annotate that reference.
 The default traversal will register the referenced object when compilation reaches the embedded configuration.
@@ -326,10 +322,8 @@ The existing ``isinstance(..., MeshBase)`` or corresponding category check place
 Rebuilding Numba Support
 ------------------------
 
-Changes to runtime-visible annotations or object types under ``mcdc/object_``
-require rebuilding the generated Numba support. The annotations are the source
-of truth; do not edit ``mcdc/numba_types.py``, ``mcdc_get``, or ``mcdc_set``
-directly to introduce a field.
+Changes to runtime-visible annotations or object types under ``mcdc/object_`` require rebuilding the generated Numba support.
+The annotations are the source of truth; do not edit ``mcdc/numba_types.py``, ``mcdc_get``, or ``mcdc_set`` directly to introduce a field.
 
 Run the rebuild script after changing the object model:
 
@@ -337,27 +331,22 @@ Run the rebuild script after changing the object model:
 
    python mcdc/code_factory/rebuild_numba_support.py
 
-Then verify the access pattern predicted by the field representation chosen
-above, and commit the regenerated files together with the object model change.
+Then verify the access pattern predicted by the field representation chosen above, and commit the regenerated files together with the object model change.
 
-During an active ``mcdc/object_`` edit-test cycle, add ``-r`` (or
-``--rebuild``) to the test input-deck command instead. MC/DC then rebuilds the
-generated Numba support during package initialization, after loading the full
-object model and before importing the generated files. Developers who are not
-changing the object model do not need this option.
+During an active ``mcdc/object_`` edit-test cycle, add ``-r`` (or ``--rebuild``) to the test input-deck command instead.
+MC/DC then rebuilds the generated Numba support during package initialization, after loading the full object model and before importing the generated files.
+Developers who are not changing the object model do not need this option.
 
 .. important::
 
-   Within one MPI launch, rank zero performs the rebuild and the other ranks
-   wait. Independent launches do not share that barrier, so do not use ``-r``
-   or ``--rebuild`` from concurrent jobs that share an MC/DC source tree.
+   Within one MPI launch, rank zero performs the rebuild and the other ranks wait.
+   Independent launches do not share that barrier, so do not use ``-r`` or ``--rebuild`` from concurrent jobs that share an MC/DC source tree.
 
-Rebuilding refreshes the shared runtime schema. Problem-dependent dtypes and
-prepared runtime state are still created separately for each simulation. See
-:ref:`generated_numba_support` for those lifetimes and the import order.
+Rebuilding refreshes the shared runtime schema.
+Problem-dependent dtypes and prepared runtime state are still created separately for each simulation.
+See :ref:`generated_numba_support` for those lifetimes and the import order.
 
-After rebuilding, a variable-length ``Detector.response`` field should produce
-element accessors associated with the ``detector`` label:
+After rebuilding, a variable-length ``Detector.response`` field should produce element accessors associated with the ``detector`` label:
 
 .. code-block:: python
 

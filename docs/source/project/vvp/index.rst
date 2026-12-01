@@ -9,9 +9,7 @@ Verification, Validation, and Performance
    :class: vvp-workflow-figure
    :alt: MC/DC-VVP workflow from campaign configuration through Maestro orchestration to verification, validation, and performance assessments, with results presented in documentation and release assets.
 
-   MC/DC-VVP workflow: campaign configuration and Maestro orchestration connect
-   verification, validation, and performance studies to documented assessments
-   and release assets.
+   MC/DC-VVP workflow: campaign configuration and Maestro orchestration connect verification, validation, and performance studies to documented assessments and release assets.
 
 `MC/DC Verification, Validation, and Performance (MC/DC-VVP) <https://github.com/mcdc-project/mcdc-vvp>`_ orchestrates campaigns that generate the evidence used to assess the correctness, physical credibility, and computational behavior of MC/DC.
 The campaigns are maintained alongside MC/DC so that repeatable systematic problems exercise major code changes.
