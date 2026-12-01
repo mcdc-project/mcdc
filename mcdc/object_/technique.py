@@ -417,7 +417,7 @@ class Technique(MCDCBase):
 
         Parameters
         ----------
-        weight_windows : ndarray, shape (Ne, Nx, Ny, Nz, 3)
+        weight_windows : ndarray, shape (Nt, Ne, Nmu, Na, Nx, Ny, Nz, 3)
             Lower, target, and upper weights in the final dimension. Every
             lower weight must be positive, and each window must satisfy
             ``lower <= target <= upper``.
@@ -435,6 +435,9 @@ class Technique(MCDCBase):
         azimuthal : ndarray, optional
             Strictly increasing azimuthal angle bounds from -pi to pi. The
             default is one bin from -pi to pi.
+        time : ndarray, optional
+            Strictly increasing time boundaries in seconds. The default is one
+            bin covering all nonnegative times.
 
         Examples
         --------
@@ -448,12 +451,14 @@ class Technique(MCDCBase):
 
         Configure weight windows on a uniform spatial mesh:
 
+        >>> simulation = mcdc.Simulation()
         >>> mesh = mcdc.MeshUniform(x=(-5.0, 1.0, 10))
         >>> windows = np.tile([0.25, 0.5, 1.0], (10,))
         >>> simulation.technique.weight_windows(windows, mesh=mesh)
 
         Configure both energy- and space-dependent windows:
 
+        >>> simulation = mcdc.Simulation()
         >>> energy = np.array([0.0, 0.625, 20.0e6])
         >>> windows = np.tile([0.25, 0.5, 1.0], (2, 10))
         >>> simulation.technique.weight_windows(
@@ -463,6 +468,7 @@ class Technique(MCDCBase):
         ... )
 
         Configure full phase-dependent windows
+        >>> simulation = mcdc.Simulation()
         >>> time = np.array([0.0, 10, 100, 1000])
         >>> mu = np.array([-1.0, -0.5, 0.0, 0.5, 1.0])
         >>> azi = np.array([-np.pi, -np.pi/2, 0, np.pi/2, np.pi])
@@ -477,6 +483,7 @@ class Technique(MCDCBase):
         ... )
 
         Configure weight windows for specific particle types
+        >>> windows = np.tile([0.25, 0.5, 1.0], (10,))
         >>> simulation.technique.weight_windows(
         ...     windows,
         ...     particle_type="electron",
