@@ -116,6 +116,14 @@ def report_empty_bank(bank):
         print_error("Attempting to get a particle from an empty %s bank." % bank["tag"])
 
 
+@njit
+def check_mpi_status(status, call):
+    # numba-mpi returns an MPI status code instead of raising (0 == MPI_SUCCESS)
+    if status != 0:
+        with objmode():
+            print_error("MPI %s failed with status %d." % (call, status))
+
+
 # ======================================================================================
 # Future bank management
 # ======================================================================================
@@ -272,15 +280,17 @@ def bank_rebalance(simulation):
             # Shift particles up to make room at the front
             for i in range(size - 1, -1, -1):
                 particles[i + n_recv_left] = particles[i]
-            numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
+            status = numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
+            check_mpi_status(status, "recv")
             size += n_recv_left
             n_recv_left = 0
         if n_recv_right > 0:
             if size + n_recv_right > capacity:
                 report_full_bank(bank)
-            numba_mpi.recv(
+            status = numba_mpi.recv(
                 particles[size : size + n_recv_right].view(np.uint8), right, 0
             )
+            check_mpi_status(status, "recv")
             size += n_recv_right
             n_recv_right = 0
 
@@ -289,16 +299,20 @@ def bank_rebalance(simulation):
         status, request_left = numba_mpi.isend(
             particles[:n_send_left].view(np.uint8), left, 0
         )
+        check_mpi_status(status, "isend")
     if n_send_right > 0:
         status, request_right = numba_mpi.isend(
             particles[size - n_send_right : size].view(np.uint8), right, 0
         )
+        check_mpi_status(status, "isend")
 
     # Wait until sent, before overwriting the sent particles
     if n_send_left > 0:
-        numba_mpi.wait(request_left)
+        status = numba_mpi.wait(request_left)
+        check_mpi_status(status, "wait")
     if n_send_right > 0:
-        numba_mpi.wait(request_right)
+        status = numba_mpi.wait(request_right)
+        check_mpi_status(status, "wait")
 
     # Move the kept particles from n_send_left to n_recv_left
     n_keep = size - n_send_left - n_send_right
@@ -315,10 +329,14 @@ def bank_rebalance(simulation):
 
     # Receive the rest
     if n_recv_left > 0:
-        numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
+        status = numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
+        check_mpi_status(status, "recv")
     if n_recv_right > 0:
         start = n_recv_left + n_keep
-        numba_mpi.recv(particles[start : start + n_recv_right].view(np.uint8), right, 0)
+        status = numba_mpi.recv(
+            particles[start : start + n_recv_right].view(np.uint8), right, 0
+        )
+        check_mpi_status(status, "recv")
 
     set_bank_size(bank, n_recv_left + n_keep + n_recv_right)
 
@@ -335,7 +353,8 @@ def bank_scanning(bank, simulation):
     rank = simulation["mpi_rank"]
     size = simulation["mpi_size"]
     counts = np.zeros(size, np.int64)
-    numba_mpi.allgather(np.array([N_local]), counts, 1)
+    status = numba_mpi.allgather(np.array([N_local]), counts, 1)
+    check_mpi_status(status, "allgather")
     # Starting index and global count
     idx_start = counts[:rank].sum()
     N_global = counts.sum()
@@ -356,7 +375,8 @@ def bank_scanning_weight(bank, simulation):
     rank = simulation["mpi_rank"]
     size = simulation["mpi_size"]
     weights = np.zeros(size, np.float64)
-    numba_mpi.allgather(np.array([W_local]), weights, 1)
+    status = numba_mpi.allgather(np.array([W_local]), weights, 1)
+    check_mpi_status(status, "allgather")
 
     # Starting weight
     w_start = weights[:rank].sum()
@@ -387,7 +407,8 @@ def total_weight(bank):
 
     # MPI Allreduce
     buff = np.zeros(1, np.float64)
-    numba_mpi.allreduce(W_local, buff, numba_mpi.Operator.SUM)
+    status = numba_mpi.allreduce(W_local, buff, numba_mpi.Operator.SUM)
+    check_mpi_status(status, "allreduce")
     return buff[0]
 
 
@@ -398,6 +419,7 @@ def total_size(bank):
 
     # MPI Allreduce
     buff = np.zeros(1, np.int64)
-    numba_mpi.allreduce(local_size, buff, numba_mpi.Operator.SUM)
+    status = numba_mpi.allreduce(local_size, buff, numba_mpi.Operator.SUM)
+    check_mpi_status(status, "allreduce")
 
     return buff[0]
