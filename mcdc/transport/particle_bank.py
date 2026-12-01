@@ -1,3 +1,5 @@
+# pyright: basic
+
 import numpy as np
 import numba_mpi
 
@@ -237,16 +239,12 @@ def bank_rebalance(simulation):
         return
 
     # Some constants
-    #   [idx_start, idx_end)   : global indices of the particles this rank holds
-    #   [work_start, work_end) : global indices this rank should hold
     work_start = simulation["mpi_work_start"]
     work_end = work_start + simulation["mpi_work_size"]
     left = simulation["mpi_rank"] - 1
     right = simulation["mpi_rank"] + 1
 
-    #   Number of particles to send to and receive from each neighbor.
-    #   Both neighbors of a boundary compute the same number, so no message is
-    #   needed to tell the receiver how many particles are coming.
+    # Number of particles to send to and receive from each neighbor
     n_send_left = max(0, work_start - idx_start)
     n_recv_left = max(0, idx_start - work_start)
     n_send_right = max(0, idx_end - work_end)
@@ -259,22 +257,19 @@ def bank_rebalance(simulation):
     if n_recv_right > 0:
         receive_first = idx_end <= work_start
 
-    # Working variables
     bank = simulation["bank_source"]
     particles = bank["particle_data"]
     capacity = particles.shape[0]
     size = get_bank_size(bank)
-    temp = np.empty(simulation["mpi_work_size"], dtype=type_.particle_data)
+
+    # Particles are sent as raw bytes (uint8 views), so no custom MPI datatype is needed
 
     # Pass-through ranks receive first
-    # Nothing has been sent yet, so moving particles in the bank is safe here.
-
     if receive_first:
         if n_recv_left > 0:
             if size + n_recv_left > capacity:
                 report_full_bank(bank)
             # Shift particles up to make room at the front
-            # copy back to front so nothing is overwritten early
             for i in range(size - 1, -1, -1):
                 particles[i + n_recv_left] = particles[i]
             numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
@@ -283,44 +278,47 @@ def bank_rebalance(simulation):
         if n_recv_right > 0:
             if size + n_recv_right > capacity:
                 report_full_bank(bank)
-            # Append at the end
             numba_mpi.recv(
                 particles[size : size + n_recv_right].view(np.uint8), right, 0
             )
             size += n_recv_right
             n_recv_right = 0
 
-    # receive into temp array
-    n_keep = size - n_send_left - n_send_right
-    reqs = np.full((4,), numba_mpi.REQUEST_NULL, dtype=numba_mpi.RequestType)
-
-    if n_recv_left > 0:
-        status, reqs[0:1] = numba_mpi.irecv(temp[:n_recv_left].view(np.uint8), left, 0)
-    if n_recv_right > 0:
-        status, reqs[1:2] = numba_mpi.irecv(
-            temp[n_recv_left + n_keep :].view(np.uint8), right, 0
-        )
-
-    # send particles
+    # Send the first n_send_left and the last n_send_right particles
     if n_send_left > 0:
-        status, reqs[2:3] = numba_mpi.isend(
+        status, request_left = numba_mpi.isend(
             particles[:n_send_left].view(np.uint8), left, 0
         )
     if n_send_right > 0:
-        status, reqs[3:4] = numba_mpi.isend(
-            particles[n_send_left + n_keep : size].view(np.uint8), right, 0
+        status, request_right = numba_mpi.isend(
+            particles[size - n_send_right : size].view(np.uint8), right, 0
         )
 
-    # kept particles
-    temp[n_recv_left : n_recv_left + n_keep] = particles[
-        n_send_left : n_send_left + n_keep
-    ]
+    # Wait until sent, before overwriting the sent particles
+    if n_send_left > 0:
+        numba_mpi.wait(request_left)
+    if n_send_right > 0:
+        numba_mpi.wait(request_right)
 
-    numba_mpi.waitall(reqs)
-
+    # Move the kept particles from n_send_left to n_recv_left
+    n_keep = size - n_send_left - n_send_right
     if n_recv_left + n_keep + n_recv_right > capacity:
         report_full_bank(bank)
-    bank["particle_data"][: work_end - work_start] = temp
+    src = n_send_left
+    dst = n_recv_left
+    if dst < src:
+        for i in range(n_keep):
+            particles[dst + i] = particles[src + i]
+    elif dst > src:
+        for i in range(n_keep - 1, -1, -1):
+            particles[dst + i] = particles[src + i]
+
+    # Receive the rest
+    if n_recv_left > 0:
+        numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
+    if n_recv_right > 0:
+        start = n_recv_left + n_keep
+        numba_mpi.recv(particles[start : start + n_recv_right].view(np.uint8), right, 0)
 
     set_bank_size(bank, n_recv_left + n_keep + n_recv_right)
 
