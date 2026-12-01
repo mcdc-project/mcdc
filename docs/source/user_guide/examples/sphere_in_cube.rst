@@ -7,16 +7,13 @@ Sphere-in-Cube Fission Detector
 Problem Description
 ===================
 
-A three-dimensional time-dependent problem with a homogeneous fissile
-sphere embedded inside a scattering cube.  A cell-based tally records
-the fission rate inside the sphere, demonstrating MC/DC's **cell tally**
-functionality.
+A three-dimensional time-dependent problem with a homogeneous fissile sphere embedded inside a scattering cube.
+A cell-based tally records the fission rate inside the sphere, demonstrating MC/DC's **cell tally** functionality.
 
 Geometry and Materials
 ======================
 
-The computational domain is a cube:
-:math:`x,y,z \in [0,4]` cm, with vacuum boundary conditions.
+The computational domain is a cube: :math:`x,y,z \in [0,4]` cm, with vacuum boundary conditions.
 
 A sphere of radius 1.5 cm is centred at :math:`(2,2,2)` cm.
 
@@ -41,8 +38,7 @@ Physical Assumptions
 
 * Mono-energetic (one-speed) neutron transport.
 * Isotropic scattering (cube) and isotropic fission (sphere).
-* Time-dependent transport with a uniform isotropic source,
-  :math:`t \in [0,50]` s.
+* Time-dependent transport with a uniform isotropic source, :math:`t \in [0,50]` s.
 * Implicit capture variance-reduction technique.
 
 Numerical Setup
@@ -69,8 +65,7 @@ Quantities of Interest
 Reference Solution
 ==================
 
-The problem can be verified analytically for simple cross-section
-combinations using first-flight collision probabilities.
+The problem can be verified analytically for simple cross-section combinations using first-flight collision probabilities.
 
 Step-by-Step Walkthrough
 ========================
@@ -83,9 +78,7 @@ Step-by-Step Walkthrough
    :linenos:
    :lineno-match:
 
-Two mono-energetic materials: a purely fissile material (``pure_f``,
-:math:`\Sigma_f = 1.0`, :math:`\nu = 1.2`) for the sphere, and a purely
-scattering material (``pure_s``, :math:`\Sigma_s = 1.0`) for the cube.
+Two mono-energetic materials: a purely fissile material (``pure_f``, :math:`\Sigma_f = 1.0`, :math:`\nu = 1.2`) for the sphere, and a purely scattering material (``pure_s``, :math:`\Sigma_s = 1.0`) for the cube.
 
 **2. Surfaces and CSG Regions (lines 14–26)**
 
@@ -95,9 +88,8 @@ scattering material (``pure_s``, :math:`\Sigma_s = 1.0`) for the cube.
    :linenos:
    :lineno-match:
 
-Six planes define the cube, and a ``Sphere`` surface defines the
-detector region.  The ``~`` (complement) operator carves out the
-sphere from the cube.
+Six planes define the cube, and a ``Sphere`` surface defines the detector region.
+The ``~`` (complement) operator carves out the sphere from the cube.
 
 **3. Source (lines 32–39)**
 
@@ -117,8 +109,7 @@ A uniform isotropic source fills the cube over :math:`t \in [0,50]` s.
    :linenos:
    :lineno-match:
 
-This example uses cell-filtered ``Tally`` — it tallies fission events inside a
-specific cell (the sphere) rather than on a spatial mesh.
+This example uses cell-filtered ``Tally`` — it tallies fission events inside a specific cell (the sphere) rather than on a spatial mesh.
 Implicit capture is enabled to keep particles alive longer.
 
 **What to try:**
@@ -126,8 +117,7 @@ Implicit capture is enabled to keep particles alive longer.
 - Replace the cell filter with a mesh filter to visualise the 3-D flux.
 - Change the sphere radius or :math:`\nu` to see how fission rate changes.
 - Add a time grid to the cell tally for time-resolved data.
-- Change the cell-filtered current scores to ``["current-net", "current-in", "current-out"]``
-  to score current across the sphere cell boundary.
+- Change the cell-filtered current scores to ``["current-net", "current-in", "current-out"]`` to score current across the sphere cell boundary.
 
 Full Input
 ==========
@@ -150,5 +140,4 @@ From inside ``examples/sphere_in_cube`` run::
 Expected Output
 ===============
 
-Volume-integrated fission rate time series saved by the tally and a
-small printed summary from the example's ``process-output.py`` script.
+Volume-integrated fission rate time series saved by the tally and a small printed summary from the example's ``process-output.py`` script.

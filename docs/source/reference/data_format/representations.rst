@@ -93,8 +93,7 @@ Let K be that representation's number of table points and R its number of interp
      - Exclusive upper-point index of each region.
 
 The arrays have equal nonzero length.
-Boundaries strictly increase, the first boundary is at least two, and the last equals K.
-The first region begins at point zero; subsequent regions begin at the preceding boundary minus one.
+Boundaries strictly increase, the first boundary is at least two, and the last equals K. The first region begins at point zero; subsequent regions begin at the preceding boundary minus one.
 Thus every interval belongs to exactly one region.
 For example, boundaries ``[3, 6]`` apply the first law to intervals 0–1 and 1–2, then the second law to intervals 2–3, 3–4, and 4–5.
 

@@ -7,23 +7,17 @@ Moving Fuel Pellet
 Problem Description
 ===================
 
-A three-dimensional time-dependent problem in which a cylindrical fuel
-pellet traverses a box of air-like material along a piecewise-linear
-trajectory.  Both the cylindrical surface and the bounding planes of the
-pellet move. Delayed-neutron precursors follow the same translation through
-``fuel_cell.move_product(velocities, durations)``, demonstrating moving
-surfaces and moving delayed products together.
+A three-dimensional time-dependent problem in which a cylindrical fuel pellet traverses a box of air-like material along a piecewise-linear trajectory.
+Both the cylindrical surface and the bounding planes of the pellet move.
+Delayed-neutron precursors follow the same translation through ``fuel_cell.move_product(velocities, durations)``, demonstrating moving surfaces and moving delayed products together.
 
 Geometry and Materials
 ======================
 
-The computational domain is a rectangular box:
-:math:`x \in [-5,5]`, :math:`y \in [-5,5]`, :math:`z \in [-10,10]` cm,
-with vacuum boundary conditions on all faces.
+The computational domain is a rectangular box: :math:`x \in [-5,5]`, :math:`y \in [-5,5]`, :math:`z \in [-10,10]` cm, with vacuum boundary conditions on all faces.
 
-A z-aligned cylindrical fuel pellet (radius 1 cm) is initially located
-at :math:`z \in [6,9]` cm. The surfaces and fuel products share four consecutive
-translation segments, followed by stationary motion from 8 to 9 s:
+A z-aligned cylindrical fuel pellet (radius 1 cm) is initially located at :math:`z \in [6,9]` cm.
+The surfaces and fuel products share four consecutive translation segments, followed by stationary motion from 8 to 9 s:
 
 .. list-table::
    :widths: 15 60 25
@@ -66,10 +60,9 @@ Two materials are used:
      - —
 
 Neutron speed: :math:`v = 2 \times 10^{5}` cm/s (both regions).
-The fuel's total yield of 1.5 consists of :math:`\nu_p = 1.0` prompt neutrons
-and :math:`\nu_d = 0.5` delayed neutrons per fission. One illustrative delayed
-group has decay constant :math:`\lambda = 1\ \mathrm{s}^{-1}` (mean lifetime
-1 s). These are demonstration data rather than an isotope-specific model.
+The fuel's total yield of 1.5 consists of :math:`\nu_p = 1.0` prompt neutrons and :math:`\nu_d = 0.5` delayed neutrons per fission.
+One illustrative delayed group has decay constant :math:`\lambda = 1\ \mathrm{s}^{-1}` (mean lifetime 1 s).
+These are demonstration data rather than an isotope-specific model.
 
 Physical Assumptions
 ====================
@@ -78,8 +71,8 @@ Physical Assumptions
 * Isotropic scattering.
 * Time-dependent transport with moving geometry surfaces.
 * Fission in the pellet region only.
-* Delayed-neutron precursors remain attached to the translating fuel until
-  emission. Prompt neutrons are emitted at the fission position.
+* Delayed-neutron precursors remain attached to the translating fuel until emission.
+  Prompt neutrons are emitted at the fission position.
 
 Numerical Setup
 ===============
@@ -107,8 +100,8 @@ Quantities of Interest
 Reference Solution
 ==================
 
-No analytical reference is provided. The regression compares the fission
-tally with a stored result, including the effect of moving delayed products.
+No analytical reference is provided.
+The regression compares the fission tally with a stored result, including the effect of moving delayed products.
 
 Step-by-Step Walkthrough
 ========================
@@ -122,9 +115,9 @@ Step-by-Step Walkthrough
    :linenos:
    :lineno-match:
 
-A fissile fuel pellet (:math:`\Sigma_f = 0.25`, :math:`\nu_p = 1.0`,
-:math:`\nu_d = 0.5`) and an air-like background. Both include ``speed`` for
-time-dependent transport. The delayed group also specifies ``decay_rate``.
+A fissile fuel pellet (:math:`\Sigma_f = 0.25`, :math:`\nu_p = 1.0`, :math:`\nu_d = 0.5`) and an air-like background.
+Both include ``speed`` for time-dependent transport.
+The delayed group also specifies ``decay_rate``.
 
 **2. Surfaces and Moving Geometry**
 
@@ -135,11 +128,10 @@ time-dependent transport. The delayed group also specifies ``decay_rate``.
    :linenos:
    :lineno-match:
 
-A z-cylinder and two z-planes define the pellet.  The key feature:
-``surface.move(velocities, durations)`` makes these surfaces **time-dependent**.
-The shared velocity vectors combine lateral and axial motion. Translation
-along the cylinder's axis or parallel to an endcap leaves that surface's
-equation unchanged, so all three surfaces can use the same schedule.
+A z-cylinder and two z-planes define the pellet.
+The key feature: ``surface.move(velocities, durations)`` makes these surfaces **time-dependent**.
+The shared velocity vectors combine lateral and axial motion.
+Translation along the cylinder's axis or parallel to an endcap leaves that surface's equation unchanged, so all three surfaces can use the same schedule.
 
 **3. Container, Cells, and Delayed Products**
 
@@ -150,12 +142,10 @@ equation unchanged, so all three surfaces can use the same schedule.
    :linenos:
    :lineno-match:
 
-The fuel pellet region is defined by the intersection of the cylinder
-and the two planes.  The air fills the complement inside the bounding box.
+The fuel pellet region is defined by the intersection of the cylinder and the two planes.
+The air fills the complement inside the bounding box.
 The fuel cell's ``move_product`` call uses the same schedule as the surfaces.
-For a fission at time :math:`t_b` and delayed emission at :math:`t_e`, the
-emission position receives the displacement :math:`T(t_e) - T(t_b)`, where
-:math:`T(t)` is the cumulative pellet translation.
+For a fission at time :math:`t_b` and delayed emission at :math:`t_e`, the emission position receives the displacement :math:`T(t_e) - T(t_b)`, where :math:`T(t)` is the cumulative pellet translation.
 
 **4. Source**
 
@@ -166,8 +156,7 @@ emission position receives the displacement :math:`T(t_e) - T(t_b)`, where
    :linenos:
    :lineno-match:
 
-A small box source near the pellet's trajectory, active over the
-full simulation time :math:`t \in [0, 9]` s.
+A small box source near the pellet's trajectory, active over the full simulation time :math:`t \in [0, 9]` s.
 
 **5. Tallies and Settings**
 
@@ -178,16 +167,13 @@ full simulation time :math:`t \in [0, 9]` s.
    :linenos:
    :lineno-match:
 
-A structured mesh tally in the :math:`(x,z)`-plane with 45 time bins
-captures the fission rate as the pellet moves.
+A structured mesh tally in the :math:`(x,z)`-plane with 45 time bins captures the fission rate as the pellet moves.
 
 **What to try:**
 
 - Change the pellet velocities to create different trajectories.
-- Remove ``fuel_cell.move_product(...)`` to compare stationary precursor
-  emission positions with precursors following the fuel.
-- Set ``visualize = True`` to watch the geometry evolve with
-  ``simulation.visualize_model(..., time=...)``.
+- Remove ``fuel_cell.move_product(...)`` to compare stationary precursor emission positions with precursors following the fuel.
+- Set ``visualize = True`` to watch the geometry evolve with ``simulation.visualize_model(..., time=...)``.
 - Compare with ``moving_source`` to see source motion vs. geometry motion.
 
 Full Input
@@ -211,5 +197,4 @@ From inside ``examples/moving_pellet`` run::
 Expected Output
 ===============
 
-An HDF5 tally file with time-resolved fission rates and an optional
-animation created by the example's post-processing script.
+An HDF5 tally file with time-resolved fission rates and an optional animation created by the example's post-processing script.

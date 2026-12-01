@@ -7,17 +7,13 @@ Moving Neutron Source
 Problem Description
 ===================
 
-A time-dependent problem in which an isotropic neutron source moves
-through a three-dimensional box of air-like material along a prescribed
-piecewise-linear trajectory.  This example demonstrates MC/DC's
-**moving-source** capability.
+A time-dependent problem in which an isotropic neutron source moves through a three-dimensional box of air-like material along a prescribed piecewise-linear trajectory.
+This example demonstrates MC/DC's **moving-source** capability.
 
 Geometry and Materials
 ======================
 
-The computational domain is a rectangular box:
-:math:`x \in [-5,5]`, :math:`y \in [-5,5]`, :math:`z \in [-10,10]` cm,
-with vacuum boundary conditions on all faces.
+The computational domain is a rectangular box: :math:`x \in [-5,5]`, :math:`y \in [-5,5]`, :math:`z \in [-10,10]` cm, with vacuum boundary conditions on all faces.
 
 A single homogeneous material (air analogue) fills the entire domain:
 
@@ -85,8 +81,8 @@ Quantities of Interest
 Reference Solution
 ==================
 
-No analytical reference.  The solution is validated qualitatively by
-confirming that the flux maximum tracks the prescribed source trajectory.
+No analytical reference.
+The solution is validated qualitatively by confirming that the flux maximum tracks the prescribed source trajectory.
 
 Step-by-Step Walkthrough
 ========================
@@ -99,8 +95,7 @@ Step-by-Step Walkthrough
    :linenos:
    :lineno-match:
 
-A single air-like material with ``speed`` defined for time-dependent
-transport.
+A single air-like material with ``speed`` defined for time-dependent transport.
 
 **2. Geometry (lines 17–27)**
 
@@ -110,7 +105,8 @@ transport.
    :linenos:
    :lineno-match:
 
-A simple box with vacuum boundaries.  One cell fills the entire domain.
+A simple box with vacuum boundaries.
+One cell fills the entire domain.
 
 **3. Moving Source (lines 33–49)**
 
@@ -120,9 +116,8 @@ A simple box with vacuum boundaries.  One cell fills the entire domain.
    :linenos:
    :lineno-match:
 
-The source is created with spatial and angular extent, then ``src.move()``
-assigns a piecewise-linear trajectory: three velocity segments with their
-durations.  The source physically translates through the domain over time.
+The source is created with spatial and angular extent, then ``src.move()`` assigns a piecewise-linear trajectory: three velocity segments with their durations.
+The source physically translates through the domain over time.
 
 **4. Tallies, Settings, and Run (lines 55–65)**
 
@@ -132,9 +127,8 @@ durations.  The source physically translates through the domain over time.
    :linenos:
    :lineno-match:
 
-A structured :math:`201 \times 201` mesh tally with 46 time bins captures
-the evolving 2-D flux.  The companion ``process-output.py`` script
-generates an animated GIF.
+A structured :math:`201 \times 201` mesh tally with 46 time bins captures the evolving 2-D flux.
+The companion ``process-output.py`` script generates an animated GIF.
 
 **What to try:**
 
@@ -163,5 +157,4 @@ From inside ``examples/moving_source`` run::
 Expected Output
 ===============
 
-An HDF5 mesh tally with time-resolved 2-D flux slices and a GIF animation
-produced by the example's post-processing script.
+An HDF5 mesh tally with time-resolved 2-D flux slices and a GIF animation produced by the example's post-processing script.

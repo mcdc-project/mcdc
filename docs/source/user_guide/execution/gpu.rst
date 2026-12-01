@@ -10,15 +10,14 @@ When targeting GPUs execution MC/DC uses the Harmonize library to schedule event
 Harmonize acts as the GPU runtime for MC/DC and has two major scheduling schemes including a novel asynchronous event scheduler.
 For more information on Harmonize and how we compile MC/DC with it see our publications in M&C 2025.
 
-For the developer-level compilation and runtime design, see
-:doc:`../../developer_guide/architecture/transport_execution`.
+For the developer-level compilation and runtime design, see :doc:`../../developer_guide/architecture/transport_execution`.
 
 Single GPU Launches
 -------------------
 
 To run problems on the GPU evoke input decks with a ``--mode=numba --target=gpu`` option appended on the python command.
-For example,
-.. code-block:: sh
+For example, ..
+code-block:: sh
 
     python input.py --mode=numba --target=gpu
 
@@ -60,22 +59,19 @@ The workflow for MPI+GPU calls is the same as with normal MPI calls and looks so
 #. launch nodes (either interactive or batch)
 #. evoke MPI calls
 
-For example on an interactive node using SLURM it would look something like
-.. code-block:: sh
+For example on an interactive node using SLURM it would look something like ..
+code-block:: sh
 
-    module load <pre_requests>
-    source python_venv/bin/activate
-    salloc -N 1 
-    srun <srun_options> python mcdc_input.py <mcdc_options>
+    module load <pre_requests> source python_venv/bin/activate salloc -N 1 srun <srun_options> python mcdc_input.py <mcdc_options>
 
-Or when using `flux <https://flux-framework.org/>`_ scheduler (the scheduler LLNL scheduler uses on `Tioga and El Capitan <https://hpc.llnl.gov/documentation/user-guides/using-el-capitan-systems>`_) (assuming an interactive node ``salloc -n1``):
-.. code-block:: sh
+Or when using `flux <https://flux-framework.org/>`_ scheduler (the scheduler LLNL scheduler uses on `Tioga and El Capitan <https://hpc.llnl.gov/documentation/user-guides/using-el-capitan-systems>`_) (assuming an interactive node ``salloc -n1``): ..
+code-block:: sh
 
     flux run -N 2 -n 8 -g 1 --queue=mi300a python3 input.py --mode=numba --target=gpu --gpu_arena_size=100000000 --gpu_strategy=event
 
 which launches event scheduled MC/DC on GPUs with a GPU arena 1e9 2 nodes with 8 GPUs total (4/node) on the MI300A partition.
-An example of `LSF <https://www.ibm.com/docs/en/spectrum-lsf/10.1.0>`_ scheduling (the scheduler LLNL uses on `Lassen <https://hpc.llnl.gov/documentation/tutorials/using-lc-s-sierra-systems>`_) assuming an interactive node (``lalloc 1``)
-.. code-block:: sh
+An example of `LSF <https://www.ibm.com/docs/en/spectrum-lsf/10.1.0>`_ scheduling (the scheduler LLNL uses on `Lassen <https://hpc.llnl.gov/documentation/tutorials/using-lc-s-sierra-systems>`_) assuming an interactive node (``lalloc 1``) ..
+code-block:: sh
 
     jsrun -n 4 -r 4 -a 1 -g 1 python input.py --mode=numba --target=gpu --gpu_strategy=async
 

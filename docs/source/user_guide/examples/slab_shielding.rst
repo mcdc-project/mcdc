@@ -4,10 +4,8 @@
 Slab Shielding
 ==============
 
-This one-group fixed-source problem introduces the complete MC/DC workflow
-with two materials, two slab cells, an isotropic source, and a mesh flux
-tally. The :doc:`../getting_started/first_simulation` guide explains the input
-step by step.
+This one-group fixed-source problem introduces the complete MC/DC workflow with two materials, two slab cells, an isotropic source, and a mesh flux tally.
+The :doc:`../getting_started/first_simulation` guide explains the input step by step.
 
 Full Input
 ----------
@@ -33,6 +31,5 @@ From inside ``examples/slab_shielding``:
    python input.py
    python process-output.py
 
-The transport calculation writes ``slab_shielding.h5``. The
-post-processing script reads its flux tally and writes
-``slab_shielding_flux.png``.
+The transport calculation writes ``slab_shielding.h5``.
+The post-processing script reads its flux tally and writes ``slab_shielding_flux.png``.

@@ -9,7 +9,8 @@ Each section describes how to update input files, data libraries, and run script
 - **Data.** Regenerate older native HDF5 libraries with the :doc:`0.16.0 converters <data_preparation/index>` and point ``MCDC_LIB`` at the output.
 - **Materials.** Replace ``nuclide_composition`` or ``element_composition`` with ``number_density``, keeping the same atom densities.
   If you supplied composition and temperature positionally, pass ``number_density=`` and ``temperature=`` by keyword.
-- **Particle transport.** Remove ``settings.set_transported_particles(...)``. Source species activate automatically.
+- **Particle transport.** Remove ``settings.set_transported_particles(...)``.
+  Source species activate automatically.
   Enable additional species explicitly, for example with ``settings.electron_transport.active = True`` for electrons from a photon source.
   In HDF5 output, read the corresponding nested flag, such as ``settings/electron_transport/active``.
 - **Batches.** Set ``settings.N_batch >= 2`` for fixed-source GPU runs or fixed-source runs with multiple time censuses.

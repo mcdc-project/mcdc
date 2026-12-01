@@ -1,7 +1,6 @@
 # MC/DC Documentation
 
-To build the documentation locally, install MC/DC with its documentation
-dependencies from the repository root:
+To build the documentation locally, install MC/DC with its documentation dependencies from the repository root:
 
 ```bash
 pip install -e ".[docs]"

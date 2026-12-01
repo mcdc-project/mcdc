@@ -12,7 +12,8 @@ Algorithm
 
 The domain decomposition workflow in MC/DC proceeds as follows:
 
-#. **Domain check-in** (``dd_check_in``): At the start of each transport step, each particle is verified to belong to the local subdomain. Particles that have drifted out of bounds are flagged for transfer.
+#. **Domain check-in** (``dd_check_in``): At the start of each transport step, each particle is verified to belong to the local subdomain.
+   Particles that have drifted out of bounds are flagged for transfer.
 #. **Particle transport**: Standard Monte Carlo transport is performed on all local particles.
 #. **Particle send** (``dd_particle_send``): Particles that have crossed a subdomain boundary during transport are packed and sent to the neighboring rank via MPI communication.
 #. **Source resolution** (``source_dd_resolution``): After the source iteration or cycle completes, any remaining load imbalances are resolved by redistributing source particles across ranks.

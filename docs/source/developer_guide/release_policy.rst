@@ -93,6 +93,7 @@ Prepare the Release
 #. Review and update ``CITATION.cff``; it supplies GitHub citation guidance and Zenodo metadata.
    Validate the CFF file from the repository root with ``cffconvert --validate``.
 #. Update ``docs/source/_static/switcher.json``:
+
    - Change the stable entry's display name to the full ``X.Y.Z (stable)`` version while retaining ``stable`` as its version identifier and URL.
    - Add the previous stable release as a historical entry, using its Read the Docs tag identifier and URL, and retain the existing historical entries in newest-to-oldest order.
    - Confirm that every listed historical version is active, built, and reachable on Read the Docs.

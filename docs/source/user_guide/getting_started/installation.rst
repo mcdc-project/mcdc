@@ -55,8 +55,7 @@ Install the latest stable release from PyPI when you do not need to modify MC/DC
 ----------------------
 Installing from Source
 ----------------------
-Install MC/DC from source when you need a specific branch or plan to contribute changes:
-Use Python 3.14 for a contributor environment that will run Black locally; runtime-only source installations may use any supported Python version.
+Install MC/DC from source when you need a specific branch or plan to contribute changes: Use Python 3.14 for a contributor environment that will run Black locally; runtime-only source installations may use any supported Python version.
 
 #. Clone the MC/DC repository: ``git clone https://github.com/mcdc-project/mcdc.git``
 #. Enter the repository: ``cd mcdc``

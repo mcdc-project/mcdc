@@ -4,12 +4,10 @@
 Getting Started
 ===============
 
-Getting Started is the shortest path from learning what MC/DC is to completing
-a working transport calculation.
+Getting Started is the shortest path from learning what MC/DC is to completing a working transport calculation.
 
-Begin with :doc:`what_is_mcdc` for an overview of the project and its intended
-uses. Then install MC/DC and follow the first-simulation tutorial to build,
-visualize, run, and post-process a complete transport problem.
+Begin with :doc:`what_is_mcdc` for an overview of the project and its intended uses.
+Then install MC/DC and follow the first-simulation tutorial to build, visualize, run, and post-process a complete transport problem.
 
 .. toctree::
    :maxdepth: 1
