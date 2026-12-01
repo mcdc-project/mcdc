@@ -21,8 +21,7 @@ Particle and Energy Filters
 
 The ``particle_type`` and ``energy`` filters are independent.
 If ``particle_type`` is omitted, a tally accepts any transported particle type.
-Set it explicitly when one tally should score only neutrons, electrons,
-protons, or photons:
+Set it explicitly when one tally should score only neutrons, electrons, protons, or photons:
 
 .. code-block:: python3
 
@@ -77,6 +76,7 @@ The introductory example scores flux over a structured z mesh:
 
 The grid points are positions in cm; these 61 points define 60 spatial bins.
 Track-length scores include ``"flux"``, ``"density"``, ``"collision"``, ``"capture"``, and ``"fission"``.
+Interaction tallies use ``scores=["energy_deposition"]`` for discrete and condensed interactions, applying filters to the incident particle state and scoring condensed energy loss at the step endpoint.
 
 Angular Filters
 ---------------

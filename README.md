@@ -16,9 +16,9 @@ Originally initiated by the Center for Exascale Monte Carlo Neutron Transport ([
 
 ## Features
 
-- Monte Carlo neutron transport, with photon and charged-particle transport and coupled multi-particle capabilities under development
+- Neutron, photon, electron, and proton transport. Supported multi-particle simulations include photon–electron showers.
 - Time-dependent, steady-state, and eigenvalue simulations
-- Multiple physics fidelities (e.g., continuous-energy and multigroup neutron transport, with single-scattering and condensed-history charged-particle transport under development)
+- Multiple physics models for hybrid transport, spanning continuous-energy and multigroup treatments as well as discrete and condensed interactions
 - Distributed-memory parallel execution with MPI
 - Machine-portable Python implementation accelerated by Numba JIT compilation
 - Extensible architecture for prototyping new transport methods

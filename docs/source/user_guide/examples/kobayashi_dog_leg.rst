@@ -7,10 +7,8 @@ Kobayashi Dog-Leg Void Benchmark
 Problem Description
 ===================
 
-A mono-energetic, three-dimensional shielding benchmark featuring a
-dog-leg vacuum channel embedded in a purely scattering/absorbing shield.
-The problem evaluates the ability of a Monte Carlo code to transport
-neutrons through deep-penetration streaming paths.
+A mono-energetic, three-dimensional shielding benchmark featuring a dog-leg vacuum channel embedded in a purely scattering/absorbing shield.
+The problem evaluates the ability of a Monte Carlo code to transport neutrons through deep-penetration streaming paths.
 
 The original geometry and steady-state fixed-source benchmark are from Kobayashi, Sugimura, and Nagaya's *Progress in Nuclear Energy* paper [Kobayashi2001]_.
 This page uses ``examples/kobayashi-dogleg/steady_state`` and follows the non-fissioning shielding formulation.
@@ -22,17 +20,13 @@ Those additions extend the reference geometry and materials, so the steady-state
 Geometry and Materials
 ======================
 
-The computational domain spans
-:math:`x \in [0,60]`, :math:`y \in [0,100]`, :math:`z \in [0,60]` cm.
-Boundary conditions are reflective on the three symmetry planes
-(:math:`x=0`, :math:`y=0`, :math:`z=0`) and vacuum elsewhere.
+The computational domain spans :math:`x \in [0,60]`, :math:`y \in [0,100]`, :math:`z \in [0,60]` cm.
+Boundary conditions are reflective on the three symmetry planes (:math:`x=0`, :math:`y=0`, :math:`z=0`) and vacuum elsewhere.
 
 Three regions are defined:
 
-1. **Source region** — :math:`x \in [0,10]`, :math:`y \in [0,10]`,
-   :math:`z \in [0,10]` cm.
-2. **Dog-leg void channel** — an L-shaped duct connecting the source
-   corner to the far side of the domain.
+1. **Source region** — :math:`x \in [0,10]`, :math:`y \in [0,10]`, :math:`z \in [0,10]` cm.
+2. **Dog-leg void channel** — an L-shaped duct connecting the source corner to the far side of the domain.
 3. **Shield** — the remaining volume.
 
 .. list-table:: Cross-section data (mono-energetic, cm\ :sup:`-1`)
@@ -80,17 +74,13 @@ Quantities of Interest
 Reference Solution
 ==================
 
-Reference solutions are tabulated in [Kobayashi2001]_ for several
-axial slices.  Post-processing in MC/DC generates :math:`(x,y)` flux
-maps at selected :math:`z`-planes for direct comparison.
+Reference solutions are tabulated in [Kobayashi2001]_ for several axial slices.
+Post-processing in MC/DC generates :math:`(x,y)` flux maps at selected :math:`z`-planes for direct comparison.
 
 References
 ==========
 
-.. [Kobayashi2001] K. Kobayashi, N. Sugimura, and Y. Nagaya,
-   "3D Radiation Transport Benchmark Problems and Results for Simple
-   Geometries with Void Region,"
-   *Progress in Nuclear Energy*, **39**:2, 119–144 (2001).
+.. [Kobayashi2001] K. Kobayashi, N. Sugimura, and Y. Nagaya, "3D Radiation Transport Benchmark Problems and Results for Simple Geometries with Void Region," *Progress in Nuclear Energy*, **39**:2, 119–144 (2001).
    `DOI: 10.1016/S0149-1970(01)00007-5 <https://doi.org/10.1016/S0149-1970(01)00007-5>`_.
 
 Step-by-Step Walkthrough
@@ -106,9 +96,7 @@ This section walks through the input file block by block.
    :linenos:
    :lineno-match:
 
-Two mono-energetic multigroup materials are created:
-``m`` for the shield (:math:`\Sigma_c = \Sigma_s = 0.05`) and
-``m_void`` for the dog-leg channel (:math:`10^{-4}` total).
+Two mono-energetic multigroup materials are created: ``m`` for the shield (:math:`\Sigma_c = \Sigma_s = 0.05`) and ``m_void`` for the dog-leg channel (:math:`10^{-4}` total).
 
 **2. Surfaces (lines 15–30)**
 
@@ -118,9 +106,8 @@ Two mono-energetic multigroup materials are created:
    :linenos:
    :lineno-match:
 
-Fifteen planar surfaces define the 3-D bounding box and the internal
-partitions.  Reflective conditions on ``sx1``, ``sy1``, ``sz1`` exploit
-the quarter-symmetry; vacuum on the outer faces allows leakage.
+Fifteen planar surfaces define the 3-D bounding box and the internal partitions.
+Reflective conditions on ``sx1``, ``sy1``, ``sz1`` exploit the quarter-symmetry; vacuum on the outer faces allows leakage.
 
 **3. Cells — CSG Region Definitions (lines 32–44)**
 
@@ -133,10 +120,8 @@ the quarter-symmetry; vacuum on the outer faces allows leakage.
 Three cells cover the domain:
 
 - The **source cell** (a small corner cube) filled with shield material.
-- The **void channel** — four rectangular segments combined with the
-  ``|`` (union) operator to form the L-shaped duct.
-- The **shield** — the full box minus the void channel, using the
-  ``~`` (complement) operator.
+- The **void channel** — four rectangular segments combined with the ``|`` (union) operator to form the L-shaped duct.
+- The **shield** — the full box minus the void channel, using the ``~`` (complement) operator.
 
 **4. Source (lines 50–57)**
 
@@ -146,8 +131,7 @@ Three cells cover the domain:
    :linenos:
    :lineno-match:
 
-An isotropic, uniformly distributed source fills the
-:math:`10 \times 10 \times 10` cm corner cube.
+An isotropic, uniformly distributed source fills the :math:`10 \times 10 \times 10` cm corner cube.
 
 **5. Tallies, Settings, Techniques, and Run (lines 63–74)**
 
@@ -189,5 +173,4 @@ From inside ``examples/kobayashi-dogleg/steady_state`` run::
 Expected Output
 ===============
 
-A mesh tally HDF5 file with 3-D flux data and example plotting using
-the companion ``process-output.py`` in the same directory.
+A mesh tally HDF5 file with 3-D flux data and example plotting using the companion ``process-output.py`` in the same directory.

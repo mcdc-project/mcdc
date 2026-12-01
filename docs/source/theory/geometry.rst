@@ -4,16 +4,14 @@
 Geometry and CSG Model
 ======================
 
-MC/DC uses **Constructive Solid Geometry** (CSG) to define the spatial
-domain.  Complex geometries are built by combining simple surfaces with
-Boolean region operators.
+MC/DC uses **Constructive Solid Geometry** (CSG) to define the spatial domain.
+Complex geometries are built by combining simple surfaces with Boolean region operators.
 
 Surfaces
 --------
 
-A surface is a mathematical equation that divides space into a positive
-half-space (:math:`f(\mathbf{r}) > 0`) and a negative half-space
-(:math:`f(\mathbf{r}) < 0`).  MC/DC provides the following surface types:
+A surface is a mathematical equation that divides space into a positive half-space (:math:`f(\mathbf{r}) > 0`) and a negative half-space (:math:`f(\mathbf{r}) < 0`).
+MC/DC provides the following surface types:
 
 .. list-table::
    :widths: 25 45 30
@@ -62,23 +60,18 @@ half-space (:math:`f(\mathbf{r}) > 0`) and a negative half-space
      - :math:`|\mathbf{r} - \mathbf{r}_0|^2 - R^2 = 0`
      - ``Surface.Sphere(center, radius)``
 
-For the arbitrary-axis cylinder, :math:`\mathbf{q}=\mathbf{r}-\mathbf{p}`,
-where :math:`\mathbf{p}` is ``point`` and :math:`\mathbf{d}` is the normalized
-``axis``.  The perpendicular displacement is
-:math:`\mathbf{q}_\perp=\mathbf{q}-(\mathbf{q}\cdot\mathbf{d})\mathbf{d}`.
+For the arbitrary-axis cylinder, :math:`\mathbf{q}=\mathbf{r}-\mathbf{p}`, where :math:`\mathbf{p}` is ``point`` and :math:`\mathbf{d}` is the normalized ``axis``.
+The perpendicular displacement is :math:`\mathbf{q}_\perp=\mathbf{q}-(\mathbf{q}\cdot\mathbf{d})\mathbf{d}`.
 The magnitude of the user-provided axis vector does not affect the surface.
 
-For the arbitrary-axis cone, :math:`\mathbf{q}=\mathbf{r}-\mathbf{a}`, where
-:math:`\mathbf{a}` is ``apex``,
-:math:`q_\parallel=\mathbf{q}\cdot\mathbf{d}`, and
-:math:`\mathbf{q}_\perp=\mathbf{q}-q_\parallel\mathbf{d}`. ``half_angle`` is
-:math:`\theta`, the angle between the cone axis and its surface, in degrees.
-It must satisfy :math:`0 < \theta < 90` degrees. The default is 45 degrees.
+For the arbitrary-axis cone, :math:`\mathbf{q}=\mathbf{r}-\mathbf{a}`, where :math:`\mathbf{a}` is ``apex``, :math:`q_\parallel=\mathbf{q}\cdot\mathbf{d}`, and :math:`\mathbf{q}_\perp=\mathbf{q}-q_\parallel\mathbf{d}`.
+``half_angle`` is :math:`\theta`, the angle between the cone axis and its surface, in degrees.
+It must satisfy :math:`0 < \theta < 90` degrees.
+The default is 45 degrees.
 
 All cone constructors define a double cone whose two nappes share the apex.
 The sign of an arbitrary cone's axis therefore does not change the surface.
-Combine the cone with planes to select one nappe and construct a finite
-frustum:
+Combine the cone with planes to select one nappe and construct a finite frustum:
 
 .. code-block:: python3
 
@@ -102,8 +95,7 @@ frustum:
 Region Operators
 -----------------
 
-A **region** (also called a *half-space*) is obtained by applying the
-unary ``+`` or ``-`` operator to a surface:
+A **region** (also called a *half-space*) is obtained by applying the unary ``+`` or ``-`` operator to a surface:
 
 - ``+s`` — the positive half-space (:math:`f > 0`).
 - ``-s`` — the negative half-space (:math:`f < 0`).
@@ -127,8 +119,8 @@ Regions are combined with Boolean operators:
      - Complement (NOT)
      - ``~region_A`` — everything outside ``region_A``
 
-**Operator precedence**: ``~`` > ``&`` > ``|``.  Use parentheses for
-clarity.
+**Operator precedence**: ``~`` > ``&`` > ``|``.
+Use parentheses for clarity.
 
 
 Cells
@@ -141,8 +133,7 @@ A **cell** is a region filled with a material:
    mcdc.Cell(region=+s1 & -s2 & +s3 & -s4, fill=material)
 
 Every point in the problem domain must belong to exactly one cell.
-MC/DC does not verify non-overlapping coverage automatically — the user
-is responsible for ensuring consistent cell definitions.
+MC/DC does not verify non-overlapping coverage automatically — the user is responsible for ensuring consistent cell definitions.
 
 **Named cells** can be used for cell-filtered tallies:
 
@@ -156,9 +147,7 @@ Universes and Packaging
 ------------------------
 
 A **universe** groups a set of cells into a reusable geometry unit.
-Universes can be **translated** and **rotated** when placed inside a
-container cell, enabling duplication of complex assemblies without
-redefining their internal geometry.
+Universes can be **translated** and **rotated** when placed inside a container cell, enabling duplication of complex assemblies without redefining their internal geometry.
 
 .. code-block:: python3
 
@@ -169,9 +158,7 @@ redefining their internal geometry.
    mcdc.Cell(region=right_region, fill=assembly, translation=[+5, 0, 0],
              rotation=[0, 10, 0])
 
-When a particle enters a universe cell, MC/DC transforms coordinates
-into the universe's local frame, tracks through local surfaces, then
-transforms back.
+When a particle enters a universe cell, MC/DC transforms coordinates into the universe's local frame, tracks through local surfaces, then transforms back.
 
 For a complete example, see :ref:`example_fuel_array_packaged`.
 
@@ -179,8 +166,8 @@ For a complete example, see :ref:`example_fuel_array_packaged`.
 Lattices
 ---------
 
-A **lattice** is a regular array of universes arranged on a Cartesian
-grid.  Each grid position is mapped to a universe by an integer index.
+A **lattice** is a regular array of universes arranged on a Cartesian grid.
+Each grid position is mapped to a universe by an integer index.
 
 .. code-block:: python3
 
@@ -191,16 +178,14 @@ grid.  Each grid position is mapped to a universe by an integer index.
                   [u3, u4]],
    )
 
-Lattices are powerful for reactor-core models where fuel assemblies
-repeat in a regular pattern.  See the :ref:`example_c5g7_k_eigenvalue`
-for a full-core lattice example.
+Lattices are powerful for reactor-core models where fuel assemblies repeat in a regular pattern.
+See the :ref:`example_c5g7_k_eigenvalue` for a full-core lattice example.
 
 Root Universe
 ^^^^^^^^^^^^^
 
-When using universes or lattices, attach the top-level cell collection
-to a simulation. MC/DC registers these cells in the simulation's
-**root universe**:
+When using universes or lattices, attach the top-level cell collection to a simulation.
+MC/DC registers these cells in the simulation's **root universe**:
 
 .. code-block:: python3
 
@@ -211,8 +196,7 @@ to a simulation. MC/DC registers these cells in the simulation's
 Geometry Visualization
 -----------------------
 
-MC/DC includes a built-in ray-casting visualizer for inspecting CSG
-geometries before running a full transport simulation:
+MC/DC includes a built-in ray-casting visualizer for inspecting CSG geometries before running a full transport simulation:
 
 .. code-block:: python3
 
@@ -228,8 +212,7 @@ geometries before running a full transport simulation:
    )
 
 This produces a pixel map showing which material fills each pixel.
-Animated geometry (moving surfaces) can be visualized with the ``time``
-argument:
+Animated geometry (moving surfaces) can be visualized with the ``time`` argument:
 
 .. code-block:: python3
 
@@ -250,13 +233,11 @@ For details on moving surfaces and sources, see :ref:`continuous_movement`.
 Moving Surfaces
 ----------------
 
-Any surface can be given a piecewise-constant velocity using the
-``move()`` method, enabling time-dependent geometry:
+Any surface can be given a piecewise-constant velocity using the ``move()`` method, enabling time-dependent geometry:
 
 .. code-block:: python3
 
    surface.move(velocities=[[vx, vy, vz]], durations=[dt])
 
-MC/DC solves for the exact intersection of a particle trajectory with
-the moving surface — no time-step discretization error is introduced.
+MC/DC solves for the exact intersection of a particle trajectory with the moving surface — no time-step discretization error is introduced.
 For the mathematical formulation, see :ref:`continuous_movement`.

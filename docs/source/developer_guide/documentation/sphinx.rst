@@ -32,7 +32,8 @@ Code blocks, tables, generated content, URLs, and other syntax that requires a p
 
 Like any plaintext markup language, rst uses "explicit markup" for constructs that need special handling, such as including a code-block or cross-referencing other pages.
 
-A block of explicit markup text starts with ".. " and is terminated by the next paragraph at the same level of indentation.
+A block of explicit markup text starts with "..
+" and is terminated by the next paragraph at the same level of indentation.
 
 Sphinx creates webpage elements using explicit markup blocks called directives.
 

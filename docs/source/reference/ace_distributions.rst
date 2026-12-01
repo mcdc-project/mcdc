@@ -322,8 +322,7 @@ The outgoing-energy density has the form
 T(E) and U have the same Data representation, units, and interpretation as in :ref:`ace-law-7`.
 The extra factor E' distinguishes this spectrum from the Maxwellian spectrum's square-root factor.
 ``sample_evaporation`` evaluates the temperature and uses rejection sampling within the restricted energy interval.
-Both analytic samplers return zero energy if the temperature is nonpositive or E is no greater than U.
-The angle is sampled from a separate angular Distribution.
+Both analytic samplers return zero energy if the temperature is nonpositive or E is no greater than U. The angle is sampled from a separate angular Distribution.
 
 .. _ace-law-44:
 
