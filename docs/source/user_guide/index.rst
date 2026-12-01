@@ -20,6 +20,7 @@ complete your first transport calculation.
    :maxdepth: 2
 
    getting_started/index
+   version_migration_notes
 
 Data Preparation
 ----------------
