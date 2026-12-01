@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 title: 'MC/DC: Monte Carlo Dynamic Code'
-version: 0.15.3
-date-released: '2026-09-27'
+version: 0.16.0
+date-released: '2026-12-01'
 license: BSD-3-Clause
 type: software
 repository-code: 'https://github.com/mcdc-project/mcdc'
@@ -17,11 +17,6 @@ message: >-
   Please cite the Zenodo archive for the MC/DC version used.
   The JOSS article below describes MC/DC v0.9.1 and its
   neutron transport capabilities.
-
-identifiers:
-  - description: This is the archived snapshot of version 0.15.3 of MC/DC
-    type: doi
-    value: https://doi.org/10.5281/zenodo.22985220
 
 authors:
   - name: >-
