@@ -264,10 +264,7 @@ def bank_rebalance(simulation):
     particles = bank["particle_data"]
     capacity = particles.shape[0]
     size = get_bank_size(bank)
-    temp = np.empty(
-            simulation["mpi_work_size"], dtype=type_.particle_data
-        )
-
+    temp = np.empty(simulation["mpi_work_size"], dtype=type_.particle_data)
 
     # Pass-through ranks receive first
     # Nothing has been sent yet, so moving particles in the bank is safe here.
@@ -300,23 +297,30 @@ def bank_rebalance(simulation):
     if n_recv_left > 0:
         status, reqs[0:1] = numba_mpi.irecv(temp[:n_recv_left].view(np.uint8), left, 0)
     if n_recv_right > 0:
-        status, reqs[1:2] = numba_mpi.irecv(temp[n_recv_left + n_keep:].view(np.uint8), right, 0)
-
+        status, reqs[1:2] = numba_mpi.irecv(
+            temp[n_recv_left + n_keep :].view(np.uint8), right, 0
+        )
 
     # send particles
     if n_send_left > 0:
-        status, reqs[2:3] = numba_mpi.isend(particles[:n_send_left].view(np.uint8), left, 0)
+        status, reqs[2:3] = numba_mpi.isend(
+            particles[:n_send_left].view(np.uint8), left, 0
+        )
     if n_send_right > 0:
-        status, reqs[3:4] = numba_mpi.isend(particles[n_send_left + n_keep:size].view(np.uint8), right, 0)
+        status, reqs[3:4] = numba_mpi.isend(
+            particles[n_send_left + n_keep : size].view(np.uint8), right, 0
+        )
 
     # kept particles
-    temp[n_recv_left:n_recv_left + n_keep] = particles[n_send_left:n_send_left + n_keep]
+    temp[n_recv_left : n_recv_left + n_keep] = particles[
+        n_send_left : n_send_left + n_keep
+    ]
 
     numba_mpi.waitall(reqs)
 
     if n_recv_left + n_keep + n_recv_right > capacity:
         report_full_bank(bank)
-    bank["particle_data"][:work_end - work_start] = temp
+    bank["particle_data"][: work_end - work_start] = temp
 
     set_bank_size(bank, n_recv_left + n_keep + n_recv_right)
 
