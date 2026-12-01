@@ -19,11 +19,6 @@ message: >-
   neutron transport capabilities.
 
 authors:
-  - name: >-
-      Center for Advancing the Radiation Resilience of Electronics
-      (CARRE)
-    website: 'https://carre-psaapiv.org/'
-
   - given-names: Ilham
     family-names: Variansyah
     email: variansi@oregonstate.edu
@@ -36,6 +31,48 @@ authors:
     affiliation: Oregon State University
     orcid: 'https://orcid.org/0000-0003-1379-5431'
 
+  - given-names: Braxton
+    family-names: Cuneo
+    email: bcuneo@seattleu.edu
+    affiliation: Seattle University
+    orcid: 'https://orcid.org/0000-0002-6493-0990'
+
+  - given-names: Melek
+    family-names: Derman
+    email: dermanm@oregonstate.edu
+    affiliation: Oregon State University
+    orcid: 'https://orcid.org/0000-0002-6124-6771'
+
+  - given-names: Nathan
+    family-names: Glaser
+    email: glaserna@oregonstate.edu
+    affiliation: Oregon State University
+
+  - given-names: Kyle
+    family-names: Hansen
+    email: khansen3@ncsu.edu
+    affiliation: North Carolina State University
+
+  - given-names: Ethan
+    family-names: Lame
+    affiliation: Oregon State University
+    orcid: 'https://orcid.org/0000-0001-7686-9755'
+
+  - given-names: Massimo
+    family-names: Larsen
+    email: larsemas@oregonstate.edu
+    affiliation: Oregon State University
+
+  - given-names: Douglas
+    family-names: Houser
+    email: houserdo@oregonstate.edu
+    affiliation: Oregon State University
+
+  - given-names: Caleb
+    family-names: Shaw
+    email: cashaw4@ncsu.edu
+    affiliation: North Carolina State University
+
   - given-names: Samuel
     family-names: Pasmann
     affiliation: University of Notre Dame
@@ -47,26 +84,25 @@ authors:
     affiliation: Oregon State University
     orcid: 'https://orcid.org/0000-0003-3358-5618'
 
-  - given-names: Braxton
-    family-names: Cuneo
-    email: bcuneo@seattleu.edu
-    affiliation: Seattle University
-    orcid: 'https://orcid.org/0000-0002-6493-0990'
-
   - given-names: Alexander
     family-names: Mote
     email: motea@oregonstate.edu
     affiliation: Oregon State University
     orcid: 'https://orcid.org/0000-0001-5099-0223'
 
+  - given-names: Gunnar
+    family-names: Larsen
+    email: larsengu@oregonstate.edu
+    affiliation: Oregon State University
+
   - given-names: Charles
     family-names: Goodman
     affiliation: North Carolina State University
 
-  - given-names: Caleb
-    family-names: Shaw
-    email: cashaw4@ncsu.edu
-    affiliation: North Carolina State University
+  - given-names: Benjamin
+    family-names: Whewell
+    affiliation: University of Notre Dame
+    orcid: 'https://orcid.org/0000-0001-7826-5525'
 
   - given-names: Jordan
     family-names: Northrop
@@ -74,20 +110,11 @@ authors:
     affiliation: Oregon State University
     orcid: 'https://orcid.org/0000-0003-0420-9699'
 
-  - given-names: Rohan
-    family-names: Pankaj
-    affiliation: Brown University
-    orcid: 'https://orcid.org/0009-0005-0445-9323'
-
-  - given-names: Ethan
-    family-names: Lame
+  - given-names: Kyle E.
+    family-names: Niemeyer
+    email: niemeyek@oregonstate.edu
     affiliation: Oregon State University
-    orcid: 'https://orcid.org/0000-0001-7686-9755'
-
-  - given-names: Benjamin
-    family-names: Whewell
-    affiliation: University of Notre Dame
-    orcid: 'https://orcid.org/0000-0001-7826-5525'
+    orcid: 'https://orcid.org/0000-0003-4425-7097'
 
   - given-names: Ryan G.
     family-names: McClarren
@@ -95,11 +122,10 @@ authors:
     affiliation: University of Notre Dame
     orcid: 'https://orcid.org/0000-0002-8342-6132'
 
-  - given-names: Todd S.
-    family-names: Palmer
-    email: palmerts@oregonstate.edu
-    affiliation: Oregon State University
-    orcid: 'https://orcid.org/0000-0003-3310-5258'
+  - given-names: Dmitriy Y.
+    family-names: Anistratov
+    email: anistratov@ncsu.edu
+    affiliation: North Carolina State University
 
   - given-names: Lizhong
     family-names: Chen
@@ -107,58 +133,27 @@ authors:
     affiliation: Oregon State University
     orcid: 'https://orcid.org/0000-0001-5890-7121'
 
-  - given-names: Dmitriy Y.
-    family-names: Anistratov
-    email: anistratov@ncsu.edu
-    affiliation: North Carolina State University
-
-  - given-names: C. T.
-    family-names: Kelley
-    email: ctk@ncsu.edu
-    affiliation: North Carolina State University
-
   - given-names: Camille J.
     family-names: Palmer
     email: palmecam@oregonstate.edu
     affiliation: Oregon State University
     orcid: 'https://orcid.org/0000-0002-7573-4215'
 
-  - given-names: Kyle E.
-    family-names: Niemeyer
-    email: niemeyek@oregonstate.edu
-    affiliation: Oregon State University
-    orcid: 'https://orcid.org/0000-0003-4425-7097'
-
-  - given-names: Melek
-    family-names: Derman
-    email: dermanm@oregonstate.edu
-    affiliation: Oregon State University
-    orcid: 'https://orcid.org/0000-0002-6124-6771'
-
-  - given-names: Massimo
-    family-names: Larsen
-    email: larsemas@oregonstate.edu
-    affiliation: Oregon State University
-
-  - given-names: Gunnar
-    family-names: Larsen
-    email: larsengu@oregonstate.edu
-    affiliation: Oregon State University
-
-  - given-names: Nathan
-    family-names: Glaser
-    email: glaserna@oregonstate.edu
-    affiliation: Oregon State University
-
-  - given-names: Douglas
-    family-names: Houser
-    email: houserdo@oregonstate.edu
-    affiliation: Oregon State University
-
-  - given-names: Kyle
-    family-names: Hansen
-    email: khansen3@ncsu.edu
+  - given-names: C. T.
+    family-names: Kelley
+    email: ctk@ncsu.edu
     affiliation: North Carolina State University
+
+  - given-names: Anil
+    family-names: Prinja
+    email: prinja@unm.edu
+    affiliation: University of New Mexico
+
+  - given-names: Todd S.
+    family-names: Palmer
+    email: palmerts@oregonstate.edu
+    affiliation: Oregon State University
+    orcid: 'https://orcid.org/0000-0003-3310-5258'
 
 keywords:
   - monte carlo
