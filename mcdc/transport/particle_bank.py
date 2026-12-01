@@ -1,6 +1,8 @@
-import numpy as np
+# pyright: basic
 
-from mpi4py import MPI
+import numpy as np
+import numba_mpi
+
 from numba import (
     njit,
     objmode,
@@ -114,6 +116,14 @@ def report_empty_bank(bank):
         print_error("Attempting to get a particle from an empty %s bank." % bank["tag"])
 
 
+@njit
+def check_mpi_status(status, call):
+    # numba-mpi returns an MPI status code instead of raising (0 == MPI_SUCCESS)
+    if status != 0:
+        with objmode():
+            print_error("MPI %s failed with status %d." % (call, status))
+
+
 # ======================================================================================
 # Future bank management
 # ======================================================================================
@@ -170,8 +180,7 @@ def manage_particle_banks(simulation):
     # TIMER: bank management
     time_start = 0.0
     if master:
-        with objmode(time_start="float64"):
-            time_start = MPI.Wtime()
+        time_start = numba_mpi.wtime()
     time_spent = -time_start
 
     # Reset source bank
@@ -211,8 +220,7 @@ def manage_particle_banks(simulation):
     # TIMER: bank management
     time_end = 0.0
     if master:
-        with objmode(time_end="float64"):
-            time_end = MPI.Wtime()
+        time_end = numba_mpi.wtime()
     time_spent += time_end
     if master:
         simulation["runtime_bank_management"] += time_spent
@@ -244,66 +252,93 @@ def bank_rebalance(simulation):
     left = simulation["mpi_rank"] - 1
     right = simulation["mpi_rank"] + 1
 
-    # Flags if need to receive from or sent to the neighbors
-    send_to_left = idx_start < work_start
-    receive_from_left = idx_start > work_start
-    send_to_right = idx_end > work_end
-    receive_from_right = idx_end < work_end
+    # Number of particles to send to and receive from each neighbor
+    n_send_left = max(0, work_start - idx_start)
+    n_recv_left = max(0, idx_start - work_start)
+    n_send_right = max(0, idx_end - work_end)
+    n_recv_right = max(0, work_end - idx_end)
 
     # Flags if need to receive first
     receive_first = False
-    if receive_from_left:
+    if n_recv_left > 0:
         receive_first = idx_start >= work_end
-    if receive_from_right:
+    if n_recv_right > 0:
         receive_first = idx_end <= work_start
 
-    # MPI nearest-neighbor send/receive
-    buff = np.zeros(
-        simulation["bank_source"]["particle_data"].shape[0], dtype=type_.particle_data
-    )
+    bank = simulation["bank_source"]
+    particles = bank["particle_data"]
+    capacity = particles.shape[0]
+    size = get_bank_size(bank)
 
-    with objmode(size="int64"):
-        # Create MPI-supported numpy object
-        size = get_bank_size(simulation["bank_source"])
-        bank = np.array(simulation["bank_source"]["particle_data"][:size])
+    # Particles are sent as raw bytes (uint8 views), so no custom MPI datatype is needed
 
-        if receive_first:
-            if receive_from_left:
-                bank = np.insert(bank, 0, MPI.COMM_WORLD.recv(source=left))
-                receive_from_left = False
-            if receive_from_right:
-                bank = np.append(bank, MPI.COMM_WORLD.recv(source=right))
-                receive_from_right = False
+    # Pass-through ranks receive first
+    if receive_first:
+        if n_recv_left > 0:
+            if size + n_recv_left > capacity:
+                report_full_bank(bank)
+            # Shift particles up to make room at the front
+            for i in range(size - 1, -1, -1):
+                particles[i + n_recv_left] = particles[i]
+            status = numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
+            check_mpi_status(status, "recv")
+            size += n_recv_left
+            n_recv_left = 0
+        if n_recv_right > 0:
+            if size + n_recv_right > capacity:
+                report_full_bank(bank)
+            status = numba_mpi.recv(
+                particles[size : size + n_recv_right].view(np.uint8), right, 0
+            )
+            check_mpi_status(status, "recv")
+            size += n_recv_right
+            n_recv_right = 0
 
-        if send_to_left:
-            n = work_start - idx_start
-            send_to_left_status = MPI.COMM_WORLD.isend(bank[:n], dest=left)
-            bank = bank[n:]
-        if send_to_right:
-            n = idx_end - work_end
-            send_to_right_status = MPI.COMM_WORLD.isend(bank[-n:], dest=right)
-            bank = bank[:-n]
+    # Send the first n_send_left and the last n_send_right particles
+    if n_send_left > 0:
+        status, request_left = numba_mpi.isend(
+            particles[:n_send_left].view(np.uint8), left, 0
+        )
+        check_mpi_status(status, "isend")
+    if n_send_right > 0:
+        status, request_right = numba_mpi.isend(
+            particles[size - n_send_right : size].view(np.uint8), right, 0
+        )
+        check_mpi_status(status, "isend")
 
-        if receive_from_left:
-            bank = np.insert(bank, 0, MPI.COMM_WORLD.recv(source=left))
-        if receive_from_right:
-            bank = np.append(bank, MPI.COMM_WORLD.recv(source=right))
+    # Wait until sent, before overwriting the sent particles
+    if n_send_left > 0:
+        status = numba_mpi.wait(request_left)
+        check_mpi_status(status, "wait")
+    if n_send_right > 0:
+        status = numba_mpi.wait(request_right)
+        check_mpi_status(status, "wait")
 
-        # Wait until sent massage is received
-        if send_to_left:
-            send_to_left_status.Wait()
-        if send_to_right:
-            send_to_right_status.Wait()
+    # Move the kept particles from n_send_left to n_recv_left
+    n_keep = size - n_send_left - n_send_right
+    if n_recv_left + n_keep + n_recv_right > capacity:
+        report_full_bank(bank)
+    src = n_send_left
+    dst = n_recv_left
+    if dst < src:
+        for i in range(n_keep):
+            particles[dst + i] = particles[src + i]
+    elif dst > src:
+        for i in range(n_keep - 1, -1, -1):
+            particles[dst + i] = particles[src + i]
 
-        # Set output buffer
-        size = bank.shape[0]
-        for i in range(size):
-            buff[i] = bank[i]
+    # Receive the rest
+    if n_recv_left > 0:
+        status = numba_mpi.recv(particles[:n_recv_left].view(np.uint8), left, 0)
+        check_mpi_status(status, "recv")
+    if n_recv_right > 0:
+        start = n_recv_left + n_keep
+        status = numba_mpi.recv(
+            particles[start : start + n_recv_right].view(np.uint8), right, 0
+        )
+        check_mpi_status(status, "recv")
 
-    # Set source bank from buffer
-    set_bank_size(simulation["bank_source"], size)
-    for i in range(size):
-        simulation["bank_source"]["particle_data"][i] = buff[i]
+    set_bank_size(bank, n_recv_left + n_keep + n_recv_right)
 
 
 # ======================================================================================
@@ -315,17 +350,14 @@ def bank_rebalance(simulation):
 def bank_scanning(bank, simulation):
     N_local = get_bank_size(bank)
 
-    # Starting index
-    buff = np.zeros(1, dtype=np.int64)
-    with objmode():
-        MPI.COMM_WORLD.Exscan(np.array([N_local]), buff, MPI.SUM)
-    idx_start = buff[0]
-
-    # Global size
-    buff[0] += N_local
-    with objmode():
-        MPI.COMM_WORLD.Bcast(buff, simulation["mpi_size"] - 1)
-    N_global = buff[0]
+    rank = simulation["mpi_rank"]
+    size = simulation["mpi_size"]
+    counts = np.zeros(size, np.int64)
+    status = numba_mpi.allgather(np.array([N_local]), counts, 1)
+    check_mpi_status(status, "allgather")
+    # Starting index and global count
+    idx_start = counts[:rank].sum()
+    N_global = counts.sum()
 
     return idx_start, N_local, N_global
 
@@ -339,18 +371,19 @@ def bank_scanning_weight(bank, simulation):
         w_cdf[i + 1] = w_cdf[i] + bank["particle_data"][i]["w"]
     W_local = w_cdf[-1]
 
+    # Gather all local weights
+    rank = simulation["mpi_rank"]
+    size = simulation["mpi_size"]
+    weights = np.zeros(size, np.float64)
+    status = numba_mpi.allgather(np.array([W_local]), weights, 1)
+    check_mpi_status(status, "allgather")
+
     # Starting weight
-    buff = np.zeros(1, dtype=np.float64)
-    with objmode():
-        MPI.COMM_WORLD.Exscan(np.array([W_local]), buff, MPI.SUM)
-    w_start = buff[0]
+    w_start = weights[:rank].sum()
     w_cdf += w_start
 
     # Global weight
-    buff[0] = w_cdf[-1]
-    with objmode():
-        MPI.COMM_WORLD.Bcast(buff, simulation["mpi_size"] - 1)
-    W_global = buff[0]
+    W_global = weights[: size - 1].sum() + weights[size - 1]
 
     return w_start, w_cdf, W_global
 
@@ -374,8 +407,8 @@ def total_weight(bank):
 
     # MPI Allreduce
     buff = np.zeros(1, np.float64)
-    with objmode():
-        MPI.COMM_WORLD.Allreduce(W_local, buff, MPI.SUM)
+    status = numba_mpi.allreduce(W_local, buff, numba_mpi.Operator.SUM)
+    check_mpi_status(status, "allreduce")
     return buff[0]
 
 
@@ -386,6 +419,7 @@ def total_size(bank):
 
     # MPI Allreduce
     buff = np.zeros(1, np.int64)
-    with objmode():
-        MPI.COMM_WORLD.Allreduce(local_size, buff, MPI.SUM)
+    status = numba_mpi.allreduce(local_size, buff, numba_mpi.Operator.SUM)
+    check_mpi_status(status, "allreduce")
+
     return buff[0]
