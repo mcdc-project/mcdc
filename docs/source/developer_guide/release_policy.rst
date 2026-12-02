@@ -108,7 +108,10 @@ Follow these steps for both minor and patch releases:
 Publish from Main
 ^^^^^^^^^^^^^^^^^
 
-#. Create the ``v``-prefixed tag and GitHub Release from the validated release commit using the following settings:
+#. On the publication day (UTC), manually run `Check citation metadata <https://github.com/mcdc-project/mcdc/actions/workflows/check_citation.yml>`_ on ``main`` with the planned tag (``vX.Y.Z``).
+   Confirm that the check passes for the commit you are about to tag.
+   If the publication date or commit changes, update the metadata as needed and run the check again.
+#. Create the tag and GitHub Release using the following settings:
 
    * **Target:** select ``main``.
    * **Release title:** use the tag exactly, including the ``v`` prefix.
@@ -121,7 +124,7 @@ Publish from Main
 #. Replace the assets attached to the mutable `VVP results release <https://github.com/mcdc-project/mcdc/releases/tag/vvp-dev>`_ with the contents of the prepared MC/DC-VVP ``release/`` directory.
    Update its release notes to identify the MC/DC and MC/DC-VVP versions used for the published campaign.
 #. Confirm that every VVP figure and animation referenced by the documentation is available from the ``vvp-dev`` release and renders on its case page.
-#. Confirm that the automatically triggered `Publish Python Package to PyPI <https://github.com/mcdc-project/mcdc/actions/workflows/publish-pypi.yml>`_ and `Check citation metadata <https://github.com/mcdc-project/mcdc/actions/workflows/check_citation.yml>`_ workflows complete successfully, and that the release is available from the `stable Read the Docs site <https://mcdc.readthedocs.io/en/stable/>`_.
+#. Confirm that the `Publish Python Package to PyPI <https://github.com/mcdc-project/mcdc/actions/workflows/publish-pypi.yml>`_ workflow succeeds and that the release is available from the `stable Read the Docs site <https://mcdc.readthedocs.io/en/stable/>`_.
 #. Verify the Zenodo archive's version, date, authors, license, and DOI.
    Submit the record to the CARRE community (``carre``) through Zenodo and confirm inclusion; CFF does not configure community submission.
 #. Smoke-test the published PyPI package in a clean environment with ``python -m pip install "mcdc==X.Y.Z"``, then run a minimal MC/DC simulation.
