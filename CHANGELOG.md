@@ -4,23 +4,9 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as a guide.
 
-## [Unreleased]
-
-### Changed
-
-- Validate batch-count requirements when a simulation runs rather than when it compiles, from [@braxtoncuneo]
-
-### Fixed
-
-- Fix all-zero tallies from GPU runs with `separate` state storage (the default), from [@braxtoncuneo]
-- Fix GPU builds failing to compile because proton capture was passed the simulation instead of the program, from [@braxtoncuneo]
-- Apply weight windows and weight roulette to GPU particles before their first step, as on CPU, from [@braxtoncuneo]
-- Allocate exact byte sizes for GPU simulation state, from [@braxtoncuneo]
-
-
 ## [0.16.0] - 2026-12-01
 
-Given the scope of this release, the entries below summarize the main changes for convenience. See the [original changelog at `f98bf087`](https://github.com/mcdc-project/mcdc/blob/f98bf0877e21057d82b58262399ef9f3a16d4772/CHANGELOG.md#unreleased) for the detailed entries.
+Given the scope of this release, the entries below summarize the main changes for convenience. See the [original changelog at `f98bf087`](https://github.com/mcdc-project/mcdc/blob/f98bf0877e21057d82b58262399ef9f3a16d4772/CHANGELOG.md#unreleased) and the [GPU fixes at `bbe00e65`](https://github.com/mcdc-project/mcdc/blob/bbe00e65e47e0da5fb6d84ea15c2a6852fb93f42/CHANGELOG.md#unreleased) for the detailed entries.
 
 ### Added
 
@@ -38,7 +24,7 @@ Given the scope of this release, the entries below summarize the main changes fo
 - **Execution.** Data-heavy models compile faster, and sampling from many sources takes less time. A change to angular sampling can change individual particle histories for the same random seed, from [@ilhamv] and [@nglaser3]
 - **GPU execution.** Updated the transport kernels for the current data model and Harmonize runtime and checked GPU results against CPU regressions. Fixed-source GPU runs now require `N_batch >= 2` for uncertainty estimates, from [@braxtoncuneo] and [@ilhamv]
 - **Tallies.** Surface-crossing tallies now accept mesh filters. Collision tallies are now called interaction tallies and cover both discrete and condensed interactions. For large MPI tallies, use `tally_reduction_chunks` to split reductions into smaller messages, from [@massimolarsen] and [@ilhamv]
-- **Uncertainty estimates.** Tally variances use more stable statistics across MPI ranks. Fixed-source runs with multiple time censuses require `N_batch >= 2`, from [@ilhamv]
+- **Uncertainty estimates.** Tally variances use more stable statistics across MPI ranks. Fixed-source runs with multiple time censuses require `N_batch >= 2`. MC/DC checks batch-count requirements when the run starts, from [@ilhamv] and [@braxtoncuneo]
 - **Runs and output.** HDF5 output records performance metrics, data-loading time, and the Git revision. Replace `--runtime_output` with `--no-tally_output` for runs without tally output. Use `--N_active` to override the number of active eigenvalue cycles, from [@ilhamv] and [@melekderman]
 
 ### Removed
@@ -46,10 +32,12 @@ Given the scope of this release, the entries below summarize the main changes fo
 - **GPU kernel caching.** Disabled caching for the GPU `source_loop` and `bank_active_particle` functions, from [@braxtoncuneo]
 
 ### Fixed
+
 - **Data and tracking.** Corrected delayed-neutron precursor group indexing, neutron ACE interpolation defaults, and sampling at the first point of tabulated distributions. Fixed element-density mix-ups such as counting chromium as carbon, loss of very low kinetic energies, and particles getting stuck on quadratic surfaces. Corrected proton stopping-power units, from [@hansenkyle], [@ilhamv], [@melekderman], and [@massimolarsen]
 - **Electron transport.** Corrected excessive large-angle scattering, ionization energy sampling, and energy units and elastic cross sections in electron data conversion. Restored the 1 MeV Lockwood regression case, from [@DouglasHouser], [@melekderman], [@massimolarsen], and [@ilhamv]
 - **Tally scoring.** Tallies now respect particle-type filters and use the incident state for interaction filters. Track-length tallies use the correct species’ cross sections, count short electron tracks, and score only inside the requested mesh and time window, from [@melekderman] and [@ilhamv]
-- **GPU compatibility.** Fixed GPU dispatch during compilation and a HIP incompatibility in proton condensed interactions, from [@braxtoncuneo]
+- **GPU transport.** Fixed all-zero tallies with the default `separate` state storage and corrected GPU memory allocation sizes. GPU particles now undergo weight windows and roulette before their first step, as on CPU, from [@braxtoncuneo]
+- **GPU compatibility.** Fixed GPU dispatch and proton capture compilation, and a HIP incompatibility in proton condensed interactions, from [@braxtoncuneo]
 - **Progress reporting.** Corrected the run progress counter, from [@massimolarsen]
 
 ## [0.15.3] - 2026-09-27
