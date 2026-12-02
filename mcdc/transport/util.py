@@ -1,8 +1,31 @@
 import math
 import numpy as np
 
+import numba as nb
 from numba import njit
 from typing import Sequence
+
+from mcdc.transport.linalg import make_direction_basis
+
+from mcdc.constant import (
+    PARTICLE_ANY,
+    PARTICLE_TYPE_NAME_PAIRS,
+    INTERPOLATION_HISTOGRAM,
+    INTERPOLATION_LINEAR,
+    INTERPOLATION_SEMILOGX,
+    INTERPOLATION_SEMILOGY,
+)
+
+
+@njit
+def particle_name(particle_type):
+    """Return the name of a particle type."""
+    for code, name in PARTICLE_TYPE_NAME_PAIRS:
+        if particle_type == code:
+            return name
+    if particle_type == PARTICLE_ANY:
+        return "any particle"
+    return f"unknown particle type {particle_type}"
 
 
 @njit
@@ -146,6 +169,89 @@ def log_interpolation(x, x1, x2, y1, y2):
     return y1 * (x / x1) ** m
 
 
+@njit
+def interpolate(x, x0, x1, y0, y1, law):
+    """Evaluate one segment using its interpolation law."""
+    if law == INTERPOLATION_HISTOGRAM or x0 == x1:
+        return histogram_interpolation(x, x0, x1, y0, y1)
+    if law == INTERPOLATION_LINEAR:
+        return linear_interpolation(x, x0, x1, y0, y1)
+    if law == INTERPOLATION_SEMILOGX:
+        return semilogx_interpolation(x, x0, x1, y0, y1)
+    if law == INTERPOLATION_SEMILOGY:
+        return semilogy_interpolation(x, x0, x1, y0, y1)
+    return log_interpolation(x, x0, x1, y0, y1)
+
+
+@njit
+def integrate_segment(x, x0, x1, y0, y1, law):
+    """Integrate an interpolated density from x0 to x within one segment."""
+    width = x - x0
+    if law == INTERPOLATION_HISTOGRAM:
+        return y0 * width
+    if law == INTERPOLATION_LINEAR:
+        return width * (y0 + 0.5 * (y1 - y0) * width / (x1 - x0))
+    if law == INTERPOLATION_SEMILOGX:
+        slope = (y1 - y0) / math.log(x1 / x0)
+        return y0 * width + slope * (x * math.log(x / x0) - width)
+    if law == INTERPOLATION_SEMILOGY:
+        slope = math.log(y1 / y0) / (x1 - x0)
+        if abs(slope * width) < 1.0e-12:
+            return y0 * width
+        return y0 * math.expm1(slope * width) / slope
+    power = math.log(y1 / y0) / math.log(x1 / x0) + 1.0
+    if abs(power) < 1.0e-12:
+        return y0 * x0 * math.log(x / x0)
+    return y0 * x0 * math.expm1(power * math.log(x / x0)) / power
+
+
+# ======================================================================================
+# Angle conversion utilities
+# ======================================================================================
+
+
+@njit
+def calculate_angles(particle_container, polar_reference):
+    """
+    Calculate particle mu and azimuthal angle from given reference vector
+
+    Parameters
+    ----------
+    particle_container : ndarray
+      Container holding the particle.
+    polar_reference : ndarray
+      3D polar reference vector
+
+    Returns
+    -------
+    mu : float
+      Mu of particle relative to reference vector
+    azimuthal : float
+      Azimuthal angle of particle relative to reference vector
+    """
+    particle = particle_container[0]
+    ux = particle["ux"]
+    uy = particle["uy"]
+    uz = particle["uz"]
+
+    px = polar_reference[0]
+    py = polar_reference[1]
+    pz = polar_reference[2]
+
+    mu = ux * px + uy * py + uz * pz
+
+    # Make azimuthal direction basis for the polar reference
+    u1x, u1y, u1z, u2x, u2y, u2z = make_direction_basis(px, py, pz)
+
+    # Particle vector in terms of u1 and u2 (dot products)
+    rel_ux = ux * u1x + uy * u1y + uz * u1z
+    rel_uy = ux * u2x + uy * u2y + uz * u2z
+
+    azimuthal = math.atan2(rel_uy, rel_ux)
+
+    return mu, azimuthal
+
+
 # ======================================================================================
 # Framework utilities
 # ======================================================================================
@@ -153,14 +259,35 @@ def log_interpolation(x, x1, x2, y1, y2):
 
 @njit
 def atomic_add(array, idx, value):
+    """
+    For GPU support, update the atomic_add implementation in
+    mcdc/code_factory/gpu/transport/util.py as well.
+    """
+    result = array[idx]
     array[idx] += value
+    return result
 
 
 @njit
 def local_array(shape, dtype):
+    """
+    For GPU support, update the local_array implementation in
+    mcdc/code_factory/gpu/transport/util.py as well.
+    """
     return np.zeros(shape, dtype=dtype)
 
 
-@njit
 def access_simulation(program):
+    """
+    For GPU support, update access_simulation_gpu_overload in
+    mcdc/code_factory/gpu/program_builder.py as well.
+    """
     return program
+
+
+@nb.extending.overload(access_simulation, target="cpu")
+def access_simulation_cpu_overload(program):
+    def impl(program):
+        return program
+
+    return impl

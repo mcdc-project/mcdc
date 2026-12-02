@@ -9,6 +9,7 @@ It is intended for both occasional contributors and project maintainers.
 
 Start with the setup steps below.
 Use :doc:`continuous_integration` to understand automated checks and :doc:`container_development` when developing in the project container.
+Use :doc:`unit_testing` for the role and organization of focused component tests.
 Use :doc:`example_validation` when changing the public API or example problems.
 Read :doc:`pull_requests` before preparing a contribution.
 For software architecture and documentation practices, see the :doc:`../index`.
@@ -32,6 +33,7 @@ Development Workflow
 
    continuous_integration
    container_development
+   unit_testing
    example_validation
    pull_requests
 
@@ -74,8 +76,7 @@ Debugging
 MCDC includes options to debug the Numba JIT code.
 It does this by toggling Numba options using the numba.config submodule.
 This will result in less performant code and longer compile times but will allow for better error messages from Numba and other packages.
-`See Numba documentation of a list of all possible debug and compiler options. <https://numba.readthedocs.io/en/stable/reference/envvars.html#debugging>`_
-The most useful set of debug options for MC/DC can be enabled with
+`See Numba documentation of a list of all possible debug and compiler options. <https://numba.readthedocs.io/en/stable/reference/envvars.html#debugging>`_ The most useful set of debug options for MC/DC can be enabled with
 
 .. code-block:: python3
 
@@ -117,11 +118,9 @@ In MC/DC the simulation functions (in ``mcdc/transport/simulation.py``) can be c
 Caching behavior is controlled via the ``--caching`` and ``--clear_cache`` command-line flags.
 
 To disable caching, omit the ``--caching`` flag (the default).
-Python manages its own ``__pycache__`` directories, and MC/DC does not delete
-them during startup. This allows independent batch launches to safely import
-MC/DC from the same installation. If manual cache removal is necessary, ensure
-that no running job is using the affected cache (`see more about clearing the
-Numba cache <https://numba.readthedocs.io/en/stable/developer/caching.html>`_).
+Python manages its own ``__pycache__`` directories, and MC/DC does not delete them during startup.
+This allows independent batch launches to safely import MC/DC from the same installation.
+If manual cache removal is necessary, ensure that no running job is using the affected cache (`see more about clearing the Numba cache <https://numba.readthedocs.io/en/stable/developer/caching.html>`_).
 
 
 MC/DC may eventually enable `Numba's ahead-of-time compilation capabilities <https://numba.readthedocs.io/en/stable/user/pycc.html>`_.
@@ -146,9 +145,8 @@ Common input-related locations include:
 #. ``mcdc/object_/technique.py`` — variance reduction techniques
 #. ``mcdc/config.py`` — command-line argument definitions
 
-Changes to runtime-visible fields in the object model also require rebuilding
-the generated Numba support. Follow :ref:`rebuilding_numba_support` for the
-command, edit-test shortcut, and concurrency constraint.
+Changes to runtime-visible fields in the object model also require rebuilding the generated Numba support.
+Follow :ref:`rebuilding_numba_support` for the command, edit-test shortcut, and concurrency constraint.
 
 -------
 Testing

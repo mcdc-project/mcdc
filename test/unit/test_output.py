@@ -3,6 +3,9 @@ from types import SimpleNamespace
 import h5py
 import numpy as np
 
+import mcdc
+from mcdc.main import prepare
+from mcdc.output import create_runtime_dataset, generate_output
 from mcdc.constant import SCORE_FLUX
 from mcdc.output import clear_census_based_tally_files, recombine_tallies
 
@@ -14,6 +17,23 @@ def _write_census_tally(path, values):
         score = tally.require_group("flux")
         score.create_dataset("mean", data=values)
         score.create_dataset("sdev", data=np.zeros_like(values))
+
+
+def test_runtime_output_includes_data_loading(tmp_path):
+    runtimes = {
+        "runtime_total": 5.0,
+        "runtime_preparation": 2.0,
+        "runtime_data_loading": 1.5,
+        "runtime_simulation": 2.5,
+        "runtime_output": 0.5,
+        "runtime_bank_management": 0.25,
+    }
+
+    with h5py.File(tmp_path / "runtime.h5", "w") as file:
+        create_runtime_dataset(file, runtimes)
+
+    with h5py.File(tmp_path / "runtime.h5", "r") as file:
+        assert file["runtime/data_loading"][0] == 1.5
 
 
 def test_clear_census_based_tally_files(tmp_path):
@@ -74,4 +94,39 @@ def test_recombine_tallies_zero_fills_censuses_missing_after_extinction(tmp_path
         np.testing.assert_array_equal(
             file[f"{tally_path}/flux/sdev"][:],
             [[1.0, 1.0], [4.0, 5.0]],
+        )
+
+
+def test_output_serializes_nested_transport_settings(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    simulation = mcdc.Simulation()
+    simulation.set_model([mcdc.Cell()])
+    simulation.set_sources([mcdc.Source(particle_type="electron")])
+    simulation.settings.electron_transport.prioritize_low_energy = True
+    simulation.settings.output_name = "output"
+    simulation.compile()
+    revision = ("123456abcdef", "2026-11-12T12:00:00+00:00")
+    monkeypatch.setattr("mcdc.main.git_revision", lambda: revision)
+    container, data = prepare(simulation)
+
+    assert simulation.version == mcdc.__version__
+    assert (simulation.git_commit, simulation.git_commit_time) == revision
+    for name in ("version", "git_commit", "git_commit_time"):
+        assert name not in container.dtype.names
+    generate_output(container[0], data, simulation, no_tally_output=True)
+
+    with h5py.File(tmp_path / "output.h5", "r") as output:
+        version = output["version"]
+        assert version.asstr()[()] == mcdc.__version__
+        commit, commit_time = revision
+        assert version.attrs["git_commit"] == commit
+        assert version.attrs["git_commit_time"] == commit_time
+        settings = output["settings"]
+        assert not settings["neutron_transport/active"][()]
+        assert not settings["neutron_transport/prioritize_low_energy"][()]
+        assert settings["electron_transport/active"][()]
+        assert settings["electron_transport/prioritize_low_energy"][()]
+        assert settings["N_particle"][()] == simulation.settings.N_particle
+        np.testing.assert_array_equal(
+            settings["census_time"][()], simulation.settings.census_time
         )

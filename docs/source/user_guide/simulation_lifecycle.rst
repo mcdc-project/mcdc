@@ -171,8 +171,7 @@ Complete Workflows
 The example suite demonstrates the lifecycle in complete inputs:
 
 - :ref:`example_slab_shielding` — fixed-source execution, model visualization, and output processing.
-- :ref:`example_iterative_source_reweighting` — partial model updates and
-  repeated compilation within one simulation.
+- :ref:`example_iterative_source_reweighting` — partial model updates and repeated compilation within one simulation.
 - :ref:`example_moving_source` — transient fixed-source transport.
 - :ref:`example_c5g7_k_eigenvalue` — k-eigenvalue execution.
 - :ref:`example_c5g7_transient` — a larger reactor transient.

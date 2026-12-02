@@ -1,4 +1,3 @@
-import importlib.metadata
 from pathlib import Path
 
 import h5py
@@ -8,6 +7,7 @@ import numpy as np
 
 import mcdc.mcdc_get as mcdc_get
 import mcdc.print_ as print_module
+from mcdc.object_.base import MCDCBase
 
 from mcdc.constant import (
     MESH_UNIFORM,
@@ -19,7 +19,7 @@ from mcdc.constant import (
 # ======================================================================================
 
 
-def generate_output(mcdc, data, simulationPy):
+def generate_output(mcdc, data, simulationPy, no_tally_output=False):
     if not mcdc["mpi_master"]:
         return
 
@@ -34,7 +34,9 @@ def generate_output(mcdc, data, simulationPy):
     file = h5py.File(settings["output_name"] + ".h5", "w")
 
     # Version
-    file["version"] = importlib.metadata.version("mcdc")
+    version = file.create_dataset("version", data=simulationPy.version)
+    version.attrs["git_commit"] = simulationPy.git_commit
+    version.attrs["git_commit_time"] = simulationPy.git_commit_time
 
     # Settings
     create_object_dataset(file, "settings", simulationPy.settings)
@@ -45,10 +47,11 @@ def generate_output(mcdc, data, simulationPy):
         return
 
     # Tallies
-    create_tally_dataset(file, mcdc, data)
+    if not no_tally_output:
+        create_tally_dataset(file, mcdc, data)
 
     # Eigenvalues
-    if mcdc["settings"]["neutron_eigenvalue_mode"]:
+    if not no_tally_output and mcdc["settings"]["neutron_eigenvalue_mode"]:
         N_cycle = mcdc["settings"]["N_cycle"]
         file.create_dataset(
             "k_cycle", data=mcdc_get.simulation.k_cycle_chunk(0, N_cycle, mcdc, data)
@@ -92,12 +95,15 @@ def generate_output(mcdc, data, simulationPy):
 
 
 def create_object_dataset(file, group_name, object_):
-    for name in [
-        x
-        for x in dir(object_)
-        if (not x.startswith("__") and not callable(getattr(object_, x)))
-    ]:
-        file[f"{group_name}/{name}"] = getattr(object_, name)
+    """Write configuration fields, including nested configuration objects."""
+    for name in dir(object_):
+        if name.startswith("__"):
+            continue
+        value = getattr(object_, name)
+        if isinstance(value, MCDCBase):
+            create_object_dataset(file, f"{group_name}/{name}", value)
+        elif not callable(value):
+            file[f"{group_name}/{name}"] = value
 
 
 # ======================================================================================
@@ -107,7 +113,6 @@ def create_object_dataset(file, group_name, object_):
 
 def create_runtime_datasets(mcdc):
     import h5py
-    import mcdc.config as config
 
     if not mcdc["mpi_master"]:
         return
@@ -118,21 +123,69 @@ def create_runtime_datasets(mcdc):
     create_runtime_dataset(main_output, mcdc)
     main_output.close()
 
-    if config.args.runtime_output:
-        runtime_output = h5py.File(f"{base_name}.h5", "w")
-        create_runtime_dataset(runtime_output, mcdc)
-        runtime_output.close()
-
 
 def create_runtime_dataset(file, mcdc):
     for name in [
         "total",
         "preparation",
+        "data_loading",
         "simulation",
         "output",
         "bank_management",
     ]:
         file.create_dataset(f"runtime/{name}", data=np.array([mcdc["runtime_" + name]]))
+
+
+def generate_performance_output(simulation):
+    """Append performance metrics to the standard output on the master rank."""
+    import platform
+    from datetime import datetime, timezone
+
+    import mcdc.config as config
+
+    if not simulation["mpi_master"]:
+        return
+
+    settings = simulation["settings"]
+
+    # Include inactive eigenvalue cycles in the total transport workload.
+    N_repeat = (
+        settings["N_cycle"]
+        if settings["neutron_eigenvalue_mode"]
+        else settings["N_batch"]
+    )
+
+    N_history = int(settings["N_particle"]) * int(N_repeat)
+
+    with h5py.File(f"{settings['output_name']}.h5", "a") as file:
+        group = file.create_group("performance")
+        group.create_dataset("runtime", data=simulation["runtime_total"])
+        group.create_dataset("N_history", data=N_history)
+        group.create_dataset("N_rank", data=simulation["mpi_size"])
+        group.create_dataset(
+            "effective_variance", data=simulation["effective_variance"]
+        )
+        group.create_dataset("hostname", data=platform.node())
+        group.create_dataset("mode", data=config.mode)
+        group.create_dataset("target", data=config.target)
+        group.create_dataset("date", data=datetime.now(timezone.utc).isoformat())
+
+
+def read_census_score(simulation, data, tally, score, batch, census):
+    """Read one flattened census score; absent batch contributions are zero."""
+    from mcdc.object_.tally import decode_score_type
+
+    path = census_based_tally_file_name(
+        simulation["settings"]["output_name"], batch, census
+    )
+    if not path.is_file():
+        return np.zeros(tally["bin_length"] // tally["scores_length"])
+    score_type = mcdc_get.tally.scores(score, tally, data)
+    score_name = decode_score_type(score_type, lower_case=True)
+    with h5py.File(path, "r") as file:
+        return np.asarray(
+            file[f"tallies/{tally['name']}/{score_name}/mean"][()], dtype=np.float64
+        ).reshape(-1)
 
 
 # ======================================================================================
@@ -141,7 +194,11 @@ def create_runtime_dataset(file, mcdc):
 
 
 def create_tally_dataset(file, mcdc, data):
-    from mcdc.constant import TALLY_TRACKLENGTH, TALLY_COLLISION
+    from mcdc.constant import (
+        TALLY_TRACKLENGTH,
+        TALLY_INTERACTION,
+        TALLY_SURFACE_CROSSING,
+    )
     from mcdc.object_.tally import decode_score_type
 
     # Loop over all tally types
@@ -169,8 +226,10 @@ def create_tally_dataset(file, mcdc, data):
         mesh_filtered_tally = None
         if tally["sub_type"] == TALLY_TRACKLENGTH:
             mesh_filtered_tally = mcdc["tracklength_tallies"][tally["sub_ID"]]
-        elif tally["sub_type"] == TALLY_COLLISION:
-            mesh_filtered_tally = mcdc["collision_tallies"][tally["sub_ID"]]
+        elif tally["sub_type"] == TALLY_SURFACE_CROSSING:
+            mesh_filtered_tally = mcdc["surface_crossing_tallies"][tally["sub_ID"]]
+        elif tally["sub_type"] == TALLY_INTERACTION:
+            mesh_filtered_tally = mcdc["interaction_tallies"][tally["sub_ID"]]
 
         if mesh_filtered_tally is not None and mesh_filtered_tally["mesh_filtered"]:
             mesh_base = mcdc["meshes"][mesh_filtered_tally["mesh_filter_ID"]]
@@ -198,8 +257,8 @@ def create_tally_dataset(file, mcdc, data):
 
         # Get and reshape tally
         N_bin = tally["bin_length"]
-        start_mean = tally["bin_sum_offset"]
-        start_sdev = tally["bin_sum_square_offset"]
+        start_mean = tally["bin_mean_offset"]
+        start_sdev = tally["bin_sum_squared_deviations_offset"]
         mean = data[start_mean : start_mean + N_bin]
         sdev = data[start_sdev : start_sdev + N_bin]
         shape = tuple([int(x) for x in mcdc_get.tally.bin_shape_all(tally, data)])
@@ -318,7 +377,7 @@ def recombine_tallies(simulationPy, simulation):
             for score in tally.scores:
                 score_name = f"tallies/{tally.name}/{decode_score_type(score, True)}"
                 mean = np.zeros(combined_shape)
-                second_moment = np.zeros(combined_shape)
+                sum_squared_deviations = np.zeros(combined_shape)
 
                 for i_census in range(N_census - 1):
                     offset = i_census * frequency
@@ -333,21 +392,24 @@ def recombine_tallies(simulationPy, simulation):
 
                         # Empty particle banks end a batch before later census files are
                         # written. Those absent contributions are physically zero.
-                        if not file_name.is_file():
-                            continue
+                        if file_name.is_file():
+                            with h5py.File(file_name, "r") as file:
+                                score_data = np.asarray(
+                                    file[f"{score_name}/mean"][()]
+                                ).reshape(census_shape)
+                        else:
+                            score_data = np.zeros(census_shape)
 
-                        with h5py.File(file_name, "r") as file:
-                            score_data = np.asarray(
-                                file[f"{score_name}/mean"][()]
-                            ).reshape(census_shape)
-                        mean[time_slice] += score_data
-                        second_moment[time_slice] += np.square(score_data)
+                        # Match the Welford update used in tally closeout.
+                        # Missing files must still participate as zero samples.
+                        delta = score_data - mean[time_slice]
+                        mean[time_slice] += delta / (i_batch + 1)
+                        sum_squared_deviations[time_slice] += delta * (
+                            score_data - mean[time_slice]
+                        )
 
-                mean /= N_batch
                 if N_batch > 1:
-                    variance = (second_moment / N_batch - np.square(mean)) / (
-                        N_batch - 1
-                    )
+                    variance = sum_squared_deviations / (N_batch - 1) / N_batch
                     sdev = np.sqrt(np.maximum(variance, 0.0))
                 else:
                     sdev = np.zeros_like(mean)

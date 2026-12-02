@@ -10,7 +10,7 @@ import numpy as np
 import sympy
 
 from numpy import float64
-from numpy.typing import NDArray
+from numpy.typing import ArrayLike, NDArray
 from operator import attrgetter
 from types import NoneType
 from typing import Annotated, Sequence
@@ -30,8 +30,9 @@ from mcdc.constant import (
 )
 from mcdc.object_.base import MCDCObject
 from mcdc.object_.material import Material
-from mcdc.object_.tally import TallyCollision, TallyTracklength
+from mcdc.object_.tally import TallyInteraction, TallyTracklength
 from mcdc.object_.universe import Universe, Lattice
+from mcdc.object_.util import initialize_motion, move_object
 from mcdc.print_ import print_error
 
 # ======================================================================================
@@ -142,6 +143,9 @@ class Cell(MCDCObject):
     A cell region is commonly written as ``+left & -right``. Surface signs select
     half-spaces; intersections, unions, and complements may be combined freely.
 
+    Use :meth:`move_product` to prescribe translation of delayed-product
+    precursors within the cell. Configure bounding-surface motion separately.
+
     Examples
     --------
     Fill a slab between two z planes with a one-group material:
@@ -204,8 +208,17 @@ class Cell(MCDCObject):
     translation: Annotated[NDArray[float64], (3,)]
     rotation: Annotated[NDArray[float64], (3,)]
 
+    # Delayed-product motion
+    moving: bool
+    N_move: int
+    N_move_grid: int
+    move_velocities: Annotated[NDArray[float64], ("N_move", 3)]
+    move_durations: Annotated[NDArray[float64], ("N_move",)]
+    move_time_grid: Annotated[NDArray[float64], ("N_move_grid",)]
+    move_translations: Annotated[NDArray[float64], ("N_move_grid", 3)]
+
     # Attached tallies
-    collision_tallies: list[TallyCollision]
+    interaction_tallies: list[TallyInteraction]
     tracklength_tallies: list[TallyTracklength]
 
     def __init__(
@@ -234,9 +247,66 @@ class Cell(MCDCObject):
             # Convert ritation
             self.rotation *= PI / 180.0
 
+        # Initialize stationary delayed-product motion.
+        initialize_motion(self)
+
         # Cell tallies
-        self.collision_tallies = []
+        self.interaction_tallies = []
         self.tracklength_tallies = []
+
+    # ==================================================================================
+    # Delayed-product motion
+    # ==================================================================================
+
+    def move_product(self, velocities: ArrayLike, durations: ArrayLike) -> None:
+        """Define piecewise-constant translation of delayed-product precursors.
+
+        Parameters
+        ----------
+        velocities : array_like of float, shape (N, 3)
+            Velocity vector ``[vx, vy, vz]`` in cm/s for each motion segment.
+        durations : array_like of float, shape (N,)
+            Duration of each motion segment in seconds, starting at simulation
+            time zero. Must contain the same number of entries as ``velocities``.
+
+        Notes
+        -----
+        A final stationary segment is appended automatically for the remainder
+        of the simulation. The supplied velocities and durations are not modified.
+        Calling this method again replaces the previous motion schedule.
+
+        This records precursor motion independently of the cell's bounding
+        surfaces. A delayed product born at time ``t_birth`` and emitted at
+        ``t_emit`` receives the displacement ``T(t_emit) - T(t_birth)``, where
+        ``T`` is the cumulative translation. Prompt products have no displacement.
+        """
+        move_object(self, velocities, durations)
+
+    @property
+    def surfaces(self) -> list[Surface]:
+        """Return unique region surfaces without compiling the cell.
+
+        Discover surfaces on each access so changes to the region are reflected.
+        Compiled surfaces retain their simulation-ID ordering.
+        """
+        from mcdc.object_.surface import Surface
+
+        surfaces = []
+        seen = set()
+        stack = [self.region]
+        while stack:
+            region = stack.pop()
+            if region.type == "halfspace":
+                surface = region.A
+                if isinstance(surface, Surface) and id(surface) not in seen:
+                    seen.add(id(surface))
+                    surfaces.append(surface)
+            elif region.type in ("intersection", "union"):
+                stack.extend([region.B, region.A])
+            elif region.type == "complement":
+                stack.append(region.A)
+
+        return sorted(surfaces, key=attrgetter("ID"))
 
     def _compile_into_simulation(self, simulation) -> bool:
         # Already compiled?
@@ -270,9 +340,6 @@ class Cell(MCDCObject):
             self.region_RPN_tokens = []
             self.region_RPN = Boolean(True)
 
-        # List surfaces
-        self.surfaces = list_surfaces(self.region_RPN_tokens, simulation)
-
         return True
 
     def __repr__(self) -> str:
@@ -292,10 +359,8 @@ class Cell(MCDCObject):
         if self.fill_rotated:
             text += f"  - Rotation: {self.rotation * 180 / PI}\n"
         text += f"  - Bounding surfaces: {[x.name for x in self.surfaces]}\n"
-        if len(self.collision_tallies) > 0:
-            text += (
-                f"  - Collision tallies: {[x.name for x in self.collision_tallies]}\n"
-            )
+        if len(self.interaction_tallies) > 0:
+            text += f"  - Interaction tallies: {[x.name for x in self.interaction_tallies]}\n"
         if len(self.tracklength_tallies) > 0:
             text += f"  - Tracklength tallies: {[x.name for x in self.tracklength_tallies]}\n"
         return text
@@ -391,15 +456,3 @@ def generate_RPN(rpn_tokens):
                 stack.append(~item)
 
     return sympy.logic.boolalg.simplify_logic(stack[0])
-
-
-def list_surfaces(rpn_tokens, simulation):
-    """Return the registered surfaces referenced by a token sequence."""
-    surfaces = []
-
-    for token in rpn_tokens:
-        if token >= 0:
-            surface = simulation.surfaces[token]
-            surfaces.append(surface)
-
-    return sorted(surfaces, key=attrgetter("ID"))

@@ -10,14 +10,20 @@ from typing import Annotated, Sequence
 
 from mcdc.constant import (
     PARTICLE_NEUTRON,
-    PARTICLE_ELECTRON,
-    PARTICLE_PROTON,
-    INF,
+    PARTICLE_TYPE_BY_NAME,
     PI,
 )
 from mcdc.object_.base import MCDCObject
-from mcdc.object_.distribution import DistributionTabulated, DistributionPMF
-from mcdc.object_.util import move_object
+from mcdc.object_.distribution import (
+    DistributionBase,
+    DistributionMultiTable,
+    DistributionTable,
+)
+from mcdc.object_.util import (
+    initialize_motion,
+    move_object,
+    decode_particle_type,
+)
 from mcdc.print_ import print_error
 
 # ======================================================================================
@@ -39,9 +45,13 @@ class Source(MCDCObject):
         Point-source position ``[x, y, z]`` in cm. If provided, the source is
         treated as a point source. Cannot be supplied with ``x``, ``y``, or
         ``z``.
-    x, y, z : array_like of float, optional
-        Spatial bounds of a box source in cm, given as ``[min, max]`` for each
-        coordinate. Cannot be supplied with ``position``.
+    x, y, z : real or array_like of float, optional
+        Independent spatial distributions in cm. A scalar fixes the coordinate
+        at that value. An array with shape ``(2,)`` samples uniformly over
+        ``[min, max]``. An array with shape ``(2, N)`` defines a tabulated
+        piecewise-linear distribution: the first row contains coordinates and
+        the second row contains their probability density. Cannot be supplied
+        with ``position``.
     direction : array_like of float, optional
         Source direction vector ``[ux, uy, uz]``. The vector is normalized
         internally. If provided without angular bounds, the source is
@@ -57,14 +67,18 @@ class Source(MCDCObject):
     isotropic : bool, optional
         If True, emit particles isotropically. Cannot be supplied with
         ``direction`` or ``white_direction``.
-    polar_cosine : array_like of float, optional
-        Bounds for the sampled polar cosine,
-        ``[mu_min, mu_max]``, measured with respect to ``direction``.
-        Requires ``direction``. Defaults to ``[-1.0, 1.0]``.
-    azimuthal : array_like of float, optional
-        Bounds for the sampled azimuthal angle,
-        ``[azi_min, azi_max]`` in radians, measured about ``direction``.
-        Requires ``direction``. Defaults to ``[0.0, 2π]``.
+    polar_cosine : real or array_like of float, optional
+        Polar cosine measured with respect to ``direction``. A scalar fixes the
+        polar cosine, an array with shape ``(2,)`` samples uniformly over
+        ``[mu_min, mu_max]``, and an array with shape ``(2, N)`` defines a
+        tabulated piecewise-linear probability density. Requires ``direction``.
+        Defaults to uniform sampling over ``[-1.0, 1.0]``.
+    azimuthal : real or array_like of float, optional
+        Azimuthal angle in radians measured about ``direction``. A scalar fixes
+        the angle, an array with shape ``(2,)`` samples uniformly over
+        ``[azi_min, azi_max]``, and an array with shape ``(2, N)`` defines a
+        tabulated piecewise-linear probability density. Requires ``direction``.
+        Defaults to uniform sampling over ``[0.0, 2π]``.
     energy : float, array_like of float, or int, optional
         Source energy in eV. A real scalar, including a NumPy scalar, defines a
         mono-energetic source. An array-like value with shape ``(2, N)`` defines
@@ -82,25 +96,41 @@ class Source(MCDCObject):
         transport and group-coordinate energies for standard multigroup
         transport. Standard-multigroup coordinates must be integer-valued and
         identify available groups. Cannot be supplied with ``energy``.
+    energy_at_polar_cosine : array_like of float, optional
+        Source energy correlated with a tabulated ``polar_cosine``
+        distribution. A one-dimensional array assigns one deterministic energy
+        in eV to each polar-cosine grid point; energy is linearly interpolated
+        at the sampled polar cosine. An array with shape
+        ``(N_mu, 2, N_energy)`` assigns a conditional piecewise-linear energy
+        PDF to every polar-cosine grid point: ``[:, 0, :]`` contains energy
+        grids in eV and ``[:, 1, :]`` contains probability densities in
+        ``eV^-1``. MC/DC applies unit-base interpolation between neighboring
+        conditional distributions. ``N_mu`` must equal the polar-cosine grid
+        length. Requires ``direction`` and a ``polar_cosine`` value with shape
+        ``(2, N_mu)``. Cannot be supplied with ``energy`` or
+        ``discrete_energy`` and is unavailable in standard multigroup
+        transport.
     time : real or array_like of float, optional
         Emission time in seconds. A real scalar, including a NumPy scalar,
         defines a discrete emission time. An array-like value with shape
-        ``(2,)`` defines a uniform interval ``[t_min, t_max]``. Defaults to
-        ``0.0``.
-    particle_type : {"neutron", "electron", "proton"}, optional
+        ``(2,)`` defines a uniform interval ``[t_min, t_max]``. An array-like
+        value with shape ``(2, N)`` defines a tabulated piecewise-linear
+        distribution: the first row contains times and the second row contains
+        their probability density. Defaults to ``0.0``.
+    particle_type : {"neutron", "electron", "proton", "photon"}, optional
         Type of emitted particle. Defaults to ``"neutron"``.
     probability : float, optional
         Relative source probability weight. Defaults to ``1.0``.
 
     Notes
     -----
-    ``position`` and the box bounds ``x``, ``y``, and ``z`` are alternative
-    spatial specifications and cannot be combined.
+    ``position`` and the spatial distributions ``x``, ``y``, and ``z`` are
+    alternative spatial specifications and cannot be combined.
 
-    When ``position`` is not provided, the source is treated as a box source.
-    Any unspecified coordinate range defaults to ``[0.0, 0.0]`` cm. For
-    example, if only ``z=[-1.0, 1.0]`` is specified, then the source occupies
-    ``x=[0.0, 0.0]``, ``y=[0.0, 0.0]``, and ``z=[-1.0, 1.0]``.
+    When ``position`` is not provided, each coordinate is sampled independently.
+    An unspecified coordinate is fixed at ``0.0`` cm. For example, if only
+    ``z=[-1.0, 1.0]`` is specified, then the source occupies ``x=0.0``,
+    ``y=0.0``, and a uniformly sampled ``z`` interval from ``-1.0`` to ``1.0``.
 
     ``isotropic=True``, ``direction``, and ``white_direction`` are alternative
     angular specifications and cannot be combined. ``polar_cosine`` and
@@ -132,6 +162,16 @@ class Source(MCDCObject):
     ...     x=[-1.0, 1.0],
     ...     y=[-2.0, 2.0],
     ...     z=[0.0, 5.0],
+    ...     isotropic=True,
+    ... )
+
+    Nonuniform source along x with a piecewise-linear probability density:
+
+    >>> src = mcdc.Source(
+    ...     x=(
+    ...         [0.0, 5.0, 10.0],
+    ...         [0.2, 1.0, 0.4],
+    ...     ),
     ...     isotropic=True,
     ... )
 
@@ -194,36 +234,52 @@ class Source(MCDCObject):
 
     # Position
     point_source: bool
+    uniform_x: bool
+    uniform_y: bool
+    uniform_z: bool
     point: Annotated[NDArray[float64], (3,)]
     x: Annotated[NDArray[float64], (2,)]
     y: Annotated[NDArray[float64], (2,)]
     z: Annotated[NDArray[float64], (2,)]
+    x_pdf: DistributionTable
+    y_pdf: DistributionTable
+    z_pdf: DistributionTable
 
     # Direction
     isotropic_direction: bool
     mono_direction: bool
     white_direction: bool
     direction: Annotated[NDArray[float64], (3,)]
+    uniform_polar_cosine: bool
+    uniform_azimuthal: bool
     polar_cosine: Annotated[NDArray[float64], (2,)]
     azimuthal: Annotated[NDArray[float64], (2,)]
+    polar_cosine_pdf: DistributionTable
+    azimuthal_pdf: DistributionTable
 
     # Energy
     mono_energetic: bool
     discrete_energy: bool
+    energy_at_polar_cosine_active: bool
+    energy_at_polar_cosine_is_distribution: bool
     energy: float
-    energy_pdf: DistributionTabulated
-    energy_pmf: DistributionPMF
+    energy_pdf: DistributionTable
+    energy_pmf: DistributionTable
+    energy_at_polar_cosine: NDArray[float64]
+    energy_at_polar_cosine_distribution: DistributionBase
 
     # Time
     discrete_time: bool
+    uniform_time: bool
     time: float
     time_range: Annotated[NDArray[float64], (2,)]
+    time_pdf: DistributionTable
 
     # Misc.
     particle_type: int
     probability: float
 
-    # Movement
+    # Source motion
     moving: bool
     N_move: int
     N_move_grid: int
@@ -236,20 +292,21 @@ class Source(MCDCObject):
         self,
         name: str = "",
         position: Sequence[float] | NoneType = None,
-        x: Sequence[float] | NoneType = None,
-        y: Sequence[float] | NoneType = None,
-        z: Sequence[float] | NoneType = None,
+        x: float | ArrayLike | NoneType = None,
+        y: float | ArrayLike | NoneType = None,
+        z: float | ArrayLike | NoneType = None,
         #
         direction: Sequence[float] | NoneType = None,
         white_direction: Sequence[float] | NoneType = None,
         isotropic: bool | NoneType = None,
-        polar_cosine: Sequence[float] | NoneType = None,
-        azimuthal: Sequence[float] | NoneType = None,
+        polar_cosine: float | ArrayLike | NoneType = None,
+        azimuthal: float | ArrayLike | NoneType = None,
         #
         energy: float | ArrayLike | int | NoneType = None,
         discrete_energy: ArrayLike | NoneType = None,
+        energy_at_polar_cosine: ArrayLike | NoneType = None,
         #
-        time: ArrayLike = 0.0,
+        time: float | ArrayLike = 0.0,
         #
         particle_type: str = "neutron",
         #
@@ -270,33 +327,62 @@ class Source(MCDCObject):
 
         # Position
         self.point_source = True
+        self.uniform_x = True
+        self.uniform_y = True
+        self.uniform_z = True
         self.point = np.zeros(3)
         self.x = np.array([0.0, 0.0])
         self.y = np.array([0.0, 0.0])
         self.z = np.array([0.0, 0.0])
+        spatial_pdf = DistributionTable(
+            np.array([0.0, 1.0]),
+            np.array([1.0, 1.0]),
+        )
+        self.x_pdf = spatial_pdf
+        self.y_pdf = spatial_pdf
+        self.z_pdf = spatial_pdf
 
         # Direction
         self.isotropic_direction = True
         self.mono_direction = False
         self.white_direction = False
         self.direction = np.array([0.0, 0.0, 1.0])
+        self.uniform_polar_cosine = True
+        self.uniform_azimuthal = True
         self.polar_cosine = np.array([-1.0, 1.0])
         self.azimuthal = np.array([0.0, 2.0 * PI])
+        self.polar_cosine_pdf = DistributionTable(
+            np.array([-1.0, 1.0]),
+            np.array([1.0, 1.0]),
+        )
+        self.azimuthal_pdf = DistributionTable(
+            np.array([0.0, 2.0 * PI]),
+            np.array([1.0, 1.0]),
+        )
 
         # Energy
         self.mono_energetic = True
         self.discrete_energy = False
+        self.energy_at_polar_cosine_active = False
+        self.energy_at_polar_cosine_is_distribution = False
         self.energy = 1.0e6
-        self.energy_pdf = DistributionTabulated(
+        self.energy_pdf = DistributionTable(
             np.array([1.0e6 - 1.0, 1.0e6 + 1.0]),
             np.array([1.0, 1.0]),
         )
-        self.energy_pmf = DistributionPMF(np.array([1.0e6]), np.array([1.0]))
+        self.energy_pmf = DistributionTable(discrete_value=[1.0e6], pmf=[1.0])
+        self.energy_at_polar_cosine = np.zeros(0)
+        self.energy_at_polar_cosine_distribution = self.energy_pdf
 
         # Time
         self.discrete_time = True
+        self.uniform_time = True
         self.time = 0.0
         self.time_range = np.array([0.0, 0.0])
+        self.time_pdf = DistributionTable(
+            np.array([0.0, 1.0]),
+            np.array([1.0, 1.0]),
+        )
 
         # Particle type
         self.particle_type = PARTICLE_NEUTRON
@@ -318,11 +404,17 @@ class Source(MCDCObject):
         else:
             self.point_source = False
             if x is not None:
-                self.x = np.array(x)
+                self.uniform_x, self.x, pdf = _continuous_distribution(x, "x")
+                if pdf is not None:
+                    self.x_pdf = pdf
             if y is not None:
-                self.y = np.array(y)
+                self.uniform_y, self.y, pdf = _continuous_distribution(y, "y")
+                if pdf is not None:
+                    self.y_pdf = pdf
             if z is not None:
-                self.z = np.array(z)
+                self.uniform_z, self.z, pdf = _continuous_distribution(z, "z")
+                if pdf is not None:
+                    self.z_pdf = pdf
 
         # Require one unambiguous source-direction representation
         isotropic_enabled = isotropic is not None and bool(isotropic)
@@ -350,9 +442,23 @@ class Source(MCDCObject):
             if polar_cosine is not None or azimuthal is not None:
                 self.mono_direction = False
                 if polar_cosine is not None:
-                    self.polar_cosine = np.array(polar_cosine)
+                    (
+                        self.uniform_polar_cosine,
+                        self.polar_cosine,
+                        pdf,
+                    ) = _continuous_distribution(polar_cosine, "polar cosine")
+                    if self.polar_cosine[0] < -1.0 or self.polar_cosine[1] > 1.0:
+                        print_error("Source polar cosine must be within [-1, 1].")
+                    if pdf is not None:
+                        self.polar_cosine_pdf = pdf
                 if azimuthal is not None:
-                    self.azimuthal = np.array(azimuthal)
+                    (
+                        self.uniform_azimuthal,
+                        self.azimuthal,
+                        pdf,
+                    ) = _continuous_distribution(azimuthal, "azimuthal angle")
+                    if pdf is not None:
+                        self.azimuthal_pdf = pdf
             else:
                 self.mono_direction = True
         elif white_direction is not None:
@@ -363,8 +469,15 @@ class Source(MCDCObject):
         self.direction /= np.linalg.norm(self.direction)
 
         # Require one unambiguous source-energy representation
-        if discrete_energy is not None and energy is not None:
-            print_error("Cannot specify both energy and discrete_energy.")
+        energy_modes = sum(
+            value is not None
+            for value in (energy, discrete_energy, energy_at_polar_cosine)
+        )
+        if energy_modes > 1:
+            print_error(
+                "Cannot specify more than one of energy, discrete_energy, and "
+                "energy_at_polar_cosine."
+            )
 
         # Discrete energy
         if discrete_energy is not None:
@@ -373,7 +486,9 @@ class Source(MCDCObject):
             )
             self.mono_energetic = False
             self.discrete_energy = True
-            self.energy_pmf = DistributionPMF(values, probabilities)
+            self.energy_pmf = DistributionTable(
+                discrete_value=values, pmf=probabilities
+            )
 
         # Energy
         if energy is not None:
@@ -382,33 +497,106 @@ class Source(MCDCObject):
             else:
                 values, pdf = _distribution_pair(energy, "Energy")
                 self.mono_energetic = False
-                self.energy_pdf = DistributionTabulated(values, pdf)
+                self.energy_pdf = DistributionTable(values, pdf)
+
+        # Energy determined by the sampled polar cosine
+        if energy_at_polar_cosine is not None:
+            if direction is None:
+                print_error("energy_at_polar_cosine requires direction.")
+            if polar_cosine is None or self.uniform_polar_cosine:
+                print_error(
+                    "energy_at_polar_cosine requires a tabulated polar_cosine PDF."
+                )
+
+            try:
+                correlated_energy = np.asarray(
+                    energy_at_polar_cosine,
+                    dtype=float64,
+                )
+            except (TypeError, ValueError):
+                print_error(
+                    "energy_at_polar_cosine must have shape (N_mu,) or "
+                    "(N_mu, 2, N_energy)."
+                )
+
+            if not (
+                correlated_energy.ndim == 1
+                or (correlated_energy.ndim == 3 and correlated_energy.shape[1] == 2)
+            ):
+                print_error(
+                    "energy_at_polar_cosine must have shape (N_mu,) or "
+                    "(N_mu, 2, N_energy)."
+                )
+
+            N_mu = len(self.polar_cosine_pdf.pdf.x)
+            if correlated_energy.shape[0] != N_mu:
+                print_error(
+                    "energy_at_polar_cosine N_mu must equal the polar_cosine "
+                    "grid length."
+                )
+
+            self.mono_energetic = False
+            self.energy_at_polar_cosine_active = True
+
+            if correlated_energy.ndim == 1:
+                if not np.all(np.isfinite(correlated_energy)):
+                    print_error("energy_at_polar_cosine values must be finite.")
+                if np.any(correlated_energy < 0.0):
+                    print_error("energy_at_polar_cosine values must be nonnegative.")
+                self.energy_at_polar_cosine = correlated_energy
+
+            else:
+                if correlated_energy.shape[2] < 2:
+                    print_error(
+                        "Each energy_at_polar_cosine distribution must contain "
+                        "at least two energy points."
+                    )
+
+                energy_grid = correlated_energy[:, 0, :]
+                energy_pdf = correlated_energy[:, 1, :]
+
+                if not np.all(np.isfinite(energy_grid)):
+                    print_error("energy_at_polar_cosine energy grids must be finite.")
+                if np.any(energy_grid < 0.0):
+                    print_error(
+                        "energy_at_polar_cosine energy grids must be nonnegative."
+                    )
+                if np.any(energy_grid[:, 1:] <= energy_grid[:, :-1]):
+                    print_error(
+                        "Each energy_at_polar_cosine energy grid must be strictly "
+                        "increasing."
+                    )
+                if not np.all(np.isfinite(energy_pdf)):
+                    print_error("energy_at_polar_cosine PDFs must be finite.")
+                if np.any(energy_pdf < 0.0):
+                    print_error("energy_at_polar_cosine PDFs must be nonnegative.")
+
+                self.energy_at_polar_cosine_is_distribution = True
+                self.energy_at_polar_cosine_distribution = DistributionMultiTable(
+                    grid=self.polar_cosine_pdf.pdf.x,
+                    value=energy_grid,
+                    pdf=energy_pdf,
+                )
 
         # Time
         if isinstance(time, Real) and not isinstance(time, (bool, np.bool_)):
             self.time = float(time)
         else:
             self.discrete_time = False
-            self.time_range = _time_range(time)
+            self.uniform_time, self.time_range, pdf = _continuous_distribution(
+                time, "time"
+            )
+            if pdf is not None:
+                self.time_pdf = pdf
 
         # Particle type
-        if particle_type == "neutron":
-            self.particle_type = PARTICLE_NEUTRON
-        elif particle_type == "electron":
-            self.particle_type = PARTICLE_ELECTRON
-        elif particle_type == "proton":
-            self.particle_type = PARTICLE_PROTON
-        else:
+        try:
+            self.particle_type = PARTICLE_TYPE_BY_NAME[particle_type]
+        except (KeyError, TypeError):
             print_error(rf"Unsupported particle types: {particle_type}")
 
-        # Moving source parameters
-        self.moving = False
-        self.N_move = 1
-        self.N_move_grid = 2
-        self.move_velocities = np.zeros((1, 3))
-        self.move_durations = np.array([INF])
-        self.move_time_grid = np.array([0.0, INF])
-        self.move_translations = np.zeros((2, 3))
+        # Initialize stationary source motion.
+        initialize_motion(self)
 
     def __repr__(self) -> str:
         text = super().__repr__()
@@ -420,16 +608,21 @@ class Source(MCDCObject):
             text += f"  - Position [x, y, z]: {self.point} cm\n"
         else:
             text += f"  - Position\n"
-            text += f"    - x: {self.x} cm\n"
-            text += f"    - y: {self.y} cm\n"
-            text += f"    - z: {self.z} cm\n"
+            text += _spatial_distribution_text("x", self.uniform_x, self.x)
+            text += _spatial_distribution_text("y", self.uniform_y, self.y)
+            text += _spatial_distribution_text("z", self.uniform_z, self.z)
         if self.isotropic_direction:
             text += f"  - Direction: Isotropic\n"
         elif self.mono_direction:
             text += f"  - Direction [ux, uy, yz]: {self.direction}\n"
         elif self.white_direction:
             text += f"  - Isotropic halfspace: {self.direction}\n"
-        if self.mono_energetic:
+        if self.energy_at_polar_cosine_active:
+            if self.energy_at_polar_cosine_is_distribution:
+                energy_text = "PDF conditional on polar cosine"
+            else:
+                energy_text = "Function of polar cosine"
+        elif self.mono_energetic:
             energy_text = f"{self.energy} eV"
         elif self.discrete_energy:
             energy_text = "PMF"
@@ -438,44 +631,33 @@ class Source(MCDCObject):
         text += f"  - Energy: {energy_text}\n"
         if self.discrete_time:
             text += f"  - Time: {self.time} s\n"
+        elif self.uniform_time:
+            text += f"  - Time: Uniform {self.time_range} s\n"
         else:
-            text += f"  - Time: {self.time_range} s\n"
+            text += f"  - Time: PDF over {self.time_range} s\n"
 
         return text
 
     # ==================================================================================
-    # Source moving
+    # Source motion
     # ==================================================================================
 
     def move(self, velocities: ArrayLike, durations: ArrayLike) -> None:
-        """
-        Define piecewise-constant motion for the source.
-
-        The source moves through a sequence of constant-velocity segments. Each
-        segment is defined by a velocity vector and its duration. After the last
-        segment, a final static segment with zero velocity and infinite duration is
-        appended automatically so that the source position remains well-defined for
-        the remainder of the simulation.
+        """Define piecewise-constant translation of the source.
 
         Parameters
         ----------
         velocities : array_like of float, shape (N, 3)
             Velocity vector ``[vx, vy, vz]`` in cm/s for each motion segment.
         durations : array_like of float, shape (N,)
-            Duration of each motion segment in seconds. Must contain the same
-            number of entries as ``velocities``.
+            Duration of each motion segment in seconds, starting at simulation
+            time zero. Must contain the same number of entries as ``velocities``.
 
         Notes
         -----
-        This method
-
-        - enables source motion by setting ``moving=True``;
-        - constructs the internal time grid (``move_time_grid``);
-        - computes the cumulative translation at the end of each segment
-          (``move_translations``);
-        - appends a final static segment with zero velocity and infinite duration.
-
-        The resulting number of motion segments is ``len(durations) + 1``.
+        A final stationary segment is appended automatically for the remainder
+        of the simulation. The supplied velocities and durations are not modified.
+        Calling this method again replaces the previous motion schedule.
 
         Examples
         --------
@@ -507,20 +689,71 @@ class Source(MCDCObject):
         move_object(self, velocities, durations)
 
 
-def decode_particle_type(type_):
-    """Return the display name for a packed particle-type code."""
-
-    if type_ == PARTICLE_NEUTRON:
-        return "Neutron"
-    elif type_ == PARTICLE_ELECTRON:
-        return "Electron"
-    elif type_ == PARTICLE_PROTON:
-        return "Proton"
-
-
 # ======================================================================================
 # Helper functions
 # ======================================================================================
+
+
+def _continuous_distribution(
+    value: float | ArrayLike,
+    name: str,
+) -> tuple[bool, NDArray[float64], DistributionTable | None]:
+    """Normalize one scalar, uniform, or tabulated source distribution."""
+    if isinstance(value, Real) and not isinstance(value, (bool, np.bool_)):
+        scalar = float(value)
+        if not np.isfinite(scalar):
+            print_error(f"Source {name} value must be finite.")
+        return True, np.array([scalar, scalar]), None
+
+    try:
+        array = np.asarray(value, dtype=float64)
+    except (TypeError, ValueError):
+        print_error(
+            f"Source {name} must be a scalar, uniform bounds with shape (2,), "
+            "or a tabulated distribution with shape (2, N)."
+        )
+
+    if array.shape == (2,):
+        if not np.all(np.isfinite(array)):
+            print_error(f"Source {name} bounds must be finite.")
+        if array[1] < array[0]:
+            print_error(f"Source {name} bounds must satisfy min <= max.")
+        return True, array, None
+
+    if array.ndim == 2 and array.shape[0] == 2:
+        grid, pdf = array
+        if len(grid) < 2:
+            print_error(
+                f"Source {name} tabulated distribution must contain at least two points."
+            )
+        if not np.all(np.isfinite(grid)) or not np.all(np.isfinite(pdf)):
+            print_error(f"Source {name} tabulated values and PDF must be finite.")
+        if np.any(grid[1:] <= grid[:-1]):
+            print_error(f"Source {name} tabulated values must be strictly increasing.")
+        if np.any(pdf < 0.0):
+            print_error(f"Source {name} tabulated PDF must be nonnegative.")
+
+        distribution = DistributionTable(grid, pdf)
+        bounds = np.array([grid[0], grid[-1]])
+        return False, bounds, distribution
+
+    print_error(
+        f"Source {name} must be a scalar, uniform bounds with shape (2,), "
+        "or a tabulated distribution with shape (2, N)."
+    )
+
+
+def _spatial_distribution_text(
+    name: str,
+    uniform: bool,
+    bounds: NDArray[float64],
+) -> str:
+    """Describe one source-coordinate distribution."""
+    if bounds[0] == bounds[1]:
+        return f"    - {name}: {bounds[0]} cm\n"
+    if uniform:
+        return f"    - {name}: Uniform {bounds} cm\n"
+    return f"    - {name}: Piecewise-linear PDF over {bounds} cm\n"
 
 
 def _distribution_pair(
@@ -536,16 +769,3 @@ def _distribution_pair(
         print_error(f"{name} distribution must have shape (2, N)")
 
     return array[0], array[1]
-
-
-def _time_range(value: ArrayLike) -> NDArray[float64]:
-    """Normalize and validate a source time interval."""
-    try:
-        array = np.asarray(value, dtype=float64)
-    except (TypeError, ValueError):
-        print_error("Source time interval must be an array with shape (2,)")
-
-    if array.shape != (2,):
-        print_error("Source time interval must have shape (2,)")
-
-    return array

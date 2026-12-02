@@ -15,9 +15,8 @@ from mcdc.constant import (
     COINCIDENCE_TOLERANCE,
     COINCIDENCE_TOLERANCE_TIME,
     INF,
-    NEUTRON_REACTION_CAPTURE,
     NEUTRON_REACTION_FISSION,
-    NEUTRON_REACTION_TOTAL,
+    PARTICLE_NEUTRON,
     SCORE_FLUX,
     SCORE_DENSITY,
     SCORE_COLLISION,
@@ -30,7 +29,7 @@ from mcdc.constant import (
 )
 from mcdc.transport.geometry.interface import check_cell
 from mcdc.transport.geometry.surface import get_normal_component
-from mcdc.transport.tally.filter import get_filter_indices
+from mcdc.transport.tally.filter import get_filter_indices, get_time_index
 
 # ======================================================================================
 # Surface-crossing
@@ -50,11 +49,27 @@ def surface_crossing(
     surface_crossing_tally = simulation["surface_crossing_tallies"][sub_ID]
 
     # Get filter indices
-    i_mu, i_azi, i_energy, i_time = get_filter_indices(particle_container, tally, data)
+    i_mu, i_azi, i_energy, i_time = get_filter_indices(
+        particle_container,
+        tally,
+        data,
+    )
 
     # No score if outside non-changing phase-space bins
     if i_mu == -1 or i_azi == -1 or i_energy == -1 or i_time == -1:
         return
+
+    # Mesh tally indices of the crossing point if needed
+    i_x, i_y, i_z = 0, 0, 0
+    if surface_crossing_tally["mesh_filtered"]:
+        mesh = simulation["meshes"][surface_crossing_tally["mesh_filter_ID"]]
+        i_x, i_y, i_z = mesh_module.get_indices(
+            particle_container, mesh, simulation, data
+        )
+
+        # No score outside mesh bins
+        if i_x == -1 or i_y == -1 or i_z == -1:
+            return
 
     # Tally index
     idx_base = (
@@ -64,6 +79,12 @@ def surface_crossing(
         + i_energy * tally["stride_energy"]
         + i_time * tally["stride_time"]
     )
+    if surface_crossing_tally["mesh_filtered"]:
+        idx_base += (
+            +i_x * surface_crossing_tally["mesh_stride_x"]
+            + i_y * surface_crossing_tally["mesh_stride_y"]
+            + i_z * surface_crossing_tally["mesh_stride_z"]
+        )
 
     # Flux
     speed = physics.particle_speed(particle_container, simulation, data)
@@ -116,19 +137,21 @@ def surface_crossing(
 
 
 # ======================================================================================
-# Collision
+# Interaction
 # ======================================================================================
 
 
 @njit
-def collision(particle_container, collision_data_container, tally, simulation, data):
-    particle = particle_container[0]
-    collision_data = collision_data_container[0]
+def interaction(interaction_data_container, tally, simulation, data):
+    """Score a discrete or condensed contribution using its saved incoming state."""
+    interaction_data = interaction_data_container[0]
     sub_ID = tally["sub_ID"]
-    collision_tally = simulation["collision_tallies"][sub_ID]
+    interaction_tally = simulation["interaction_tallies"][sub_ID]
 
     # Get filter indices
-    i_mu, i_azi, i_energy, i_time = get_filter_indices(particle_container, tally, data)
+    i_mu, i_azi, i_energy, i_time = get_filter_indices(
+        interaction_data_container["incident_particle"], tally, data
+    )
 
     # No score if outside non-changing phase-space bins
     if i_mu == -1 or i_azi == -1 or i_energy == -1 or i_time == -1:
@@ -136,10 +159,10 @@ def collision(particle_container, collision_data_container, tally, simulation, d
 
     # Mesh tally indices if needed
     i_x, i_y, i_z = 0, 0, 0
-    if collision_tally["mesh_filtered"]:
-        mesh = simulation["meshes"][collision_tally["mesh_filter_ID"]]
+    if interaction_tally["mesh_filtered"]:
+        mesh = simulation["meshes"][interaction_tally["mesh_filter_ID"]]
         i_x, i_y, i_z = mesh_module.get_indices(
-            particle_container, mesh, simulation, data
+            interaction_data_container["incident_particle"], mesh, simulation, data
         )
 
         # No score outside mesh bins
@@ -154,11 +177,11 @@ def collision(particle_container, collision_data_container, tally, simulation, d
         + i_energy * tally["stride_energy"]
         + i_time * tally["stride_time"]
     )
-    if collision_tally["mesh_filtered"]:
+    if interaction_tally["mesh_filtered"]:
         idx_base += (
-            +i_x * collision_tally["mesh_stride_x"]
-            + i_y * collision_tally["mesh_stride_y"]
-            + i_z * collision_tally["mesh_stride_z"]
+            +i_x * interaction_tally["mesh_stride_x"]
+            + i_y * interaction_tally["mesh_stride_y"]
+            + i_z * interaction_tally["mesh_stride_z"]
         )
 
     # Score
@@ -166,7 +189,7 @@ def collision(particle_container, collision_data_container, tally, simulation, d
         score_type = mcdc_get.tally.scores(i_score, tally, data)
         score = 0.0
         if score_type == SCORE_ENERGY_DEPOSITION:
-            score = collision_data["energy_deposition"]
+            score = interaction_data["energy_deposition"]
         util.atomic_add(data, idx_base + i_score, score)
 
 
@@ -177,12 +200,17 @@ def collision(particle_container, collision_data_container, tally, simulation, d
 
 @njit
 def tracklength(particle_container, distance, tally, simulation, data):
+    """Score the track from its entry into the tally mesh and time window."""
     particle = particle_container[0]
     sub_ID = tally["sub_ID"]
     tracklength_tally = simulation["tracklength_tallies"][sub_ID]
 
     # Get filter indices
-    i_mu, i_azi, i_energy, i_time = get_filter_indices(particle_container, tally, data)
+    i_mu, i_azi, i_energy, i_time = get_filter_indices(
+        particle_container,
+        tally,
+        data,
+    )
 
     # No score if outside non-changing phase-space bins
     if i_mu == -1 or i_azi == -1 or i_energy == -1:
@@ -202,36 +230,26 @@ def tracklength(particle_container, distance, tally, simulation, data):
     z_final = z + uz * distance
     t_final = t + ut * distance
 
-    # No score if particle does not cross the time bins
+    # No score if particle does not cross the time bins. Tracks shorter than
+    # the coincidence tolerance still score: electron lifetimes are below it.
     t_min = mcdc_get.tally.time(0, tally, data)
     t_max = mcdc_get.tally.time_last(tally, data)
-    if (
-        t_final < t_min + COINCIDENCE_TOLERANCE_TIME
-        or t > t_max - COINCIDENCE_TOLERANCE_TIME
-    ):
+    if t_final <= t_min or t > t_max - COINCIDENCE_TOLERANCE_TIME:
         return
 
-    # Get the appropriate time index if the filter starts in the future
-    if t < t_min + COINCIDENCE_TOLERANCE_TIME:
-        i_time = 0
+    # Skip the part of the track before the tally time window.
+    distance_start = max(0.0, (t_min - t) / ut)
 
     # ==============================
     # Mesh tally preparation [START]
-    #   - Get mesh bin indices
     #   - Return if it's outside mesh grid
+    #   - Update distance_start to skip the track portion before mesh entry
 
-    # Mesh axis indices
-    i_x, i_y, i_z = 0, 0, 0
     if tracklength_tally["mesh_filtered"]:
         mesh = simulation["meshes"][tracklength_tally["mesh_filter_ID"]]
 
-        # Mesh axis indices
-        i_x, i_y, i_z = mesh_module.get_indices(
-            particle_container, mesh, simulation, data
-        )
-
         # No score if particle does not cross the mesh bins
-        # Also get the appropriate index if needed
+        # Also update distance_start to skip the track portion before mesh entry
         x_min = mesh_module.get_x(0, mesh, simulation, data)
         x_max = mesh_module.get_x(mesh["Nx"], mesh, simulation, data)
         if ux > 0.0:
@@ -241,7 +259,7 @@ def tracklength(particle_container, distance, tally, simulation, data):
             ):
                 return
             if x < x_min + COINCIDENCE_TOLERANCE:
-                i_x = 0
+                distance_start = max(distance_start, (x_min - x) / ux)
         else:
             if (
                 x < x_min + COINCIDENCE_TOLERANCE
@@ -249,7 +267,7 @@ def tracklength(particle_container, distance, tally, simulation, data):
             ):
                 return
             if x > x_max - COINCIDENCE_TOLERANCE:
-                i_x = mesh["Nx"]
+                distance_start = max(distance_start, (x_max - x) / ux)
         #
         y_min = mesh_module.get_y(0, mesh, simulation, data)
         y_max = mesh_module.get_y(mesh["Ny"], mesh, simulation, data)
@@ -260,7 +278,7 @@ def tracklength(particle_container, distance, tally, simulation, data):
             ):
                 return
             if y < y_min + COINCIDENCE_TOLERANCE:
-                i_y = 0
+                distance_start = max(distance_start, (y_min - y) / uy)
         else:
             if (
                 y < y_min + COINCIDENCE_TOLERANCE
@@ -268,7 +286,7 @@ def tracklength(particle_container, distance, tally, simulation, data):
             ):
                 return
             if y > y_max - COINCIDENCE_TOLERANCE:
-                i_y = mesh["Ny"]
+                distance_start = max(distance_start, (y_max - y) / uy)
         #
         z_min = mesh_module.get_z(0, mesh, simulation, data)
         z_max = mesh_module.get_z(mesh["Nz"], mesh, simulation, data)
@@ -279,7 +297,7 @@ def tracklength(particle_container, distance, tally, simulation, data):
             ):
                 return
             if z < z_min + COINCIDENCE_TOLERANCE:
-                i_z = 0
+                distance_start = max(distance_start, (z_min - z) / uz)
         else:
             if (
                 z < z_min + COINCIDENCE_TOLERANCE
@@ -287,10 +305,44 @@ def tracklength(particle_container, distance, tally, simulation, data):
             ):
                 return
             if z > z_max - COINCIDENCE_TOLERANCE:
-                i_z = mesh["Nz"]
+                distance_start = max(distance_start, (z_max - z) / uz)
 
     # Mesh tally preparation [END]
     # ============================
+
+    # Locate the scoring entry.
+    if distance_start > 0.0:
+        particle["x"] = x + ux * distance_start
+        particle["y"] = y + uy * distance_start
+        particle["z"] = z + uz * distance_start
+        particle["t"] = t + ut * distance_start
+        i_time = get_time_index(particle_container, tally, data)
+
+    # Mesh bin indices at the scoring entry
+    i_x, i_y, i_z = 0, 0, 0
+    if tracklength_tally["mesh_filtered"]:
+        i_x, i_y, i_z = mesh_module.get_indices(
+            particle_container, mesh, simulation, data
+        )
+
+    # Restore the transport particle exactly and advance the scoring coordinates.
+    if distance_start > 0.0:
+        particle["x"] = x
+        particle["y"] = y
+        particle["z"] = z
+        particle["t"] = t
+        x += ux * distance_start
+        y += uy * distance_start
+        z += uz * distance_start
+        t += ut * distance_start
+        distance -= distance_start
+
+    if i_time == -1:
+        return
+    if tracklength_tally["mesh_filtered"] and not (
+        0 <= i_x < mesh["Nx"] and 0 <= i_y < mesh["Ny"] and 0 <= i_z < mesh["Nz"]
+    ):
+        return
 
     # Tally base index
     idx_base = (
@@ -326,8 +378,6 @@ def tracklength(particle_container, distance, tally, simulation, data):
 
         axis_crossed = AXIS_T
         if tracklength_tally["mesh_filtered"]:
-            mesh = simulation["meshes"][tracklength_tally["mesh_filter_ID"]]
-
             # x-direction
             if ux == 0.0:
                 dx = INF
@@ -387,15 +437,14 @@ def tracklength(particle_container, distance, tally, simulation, data):
                 speed = physics.particle_speed(particle_container, simulation, data)
                 score = flux / speed
             elif score_type == SCORE_COLLISION:
-                score = flux * physics.macro_xs(
-                    NEUTRON_REACTION_TOTAL, particle_container, simulation, data
-                )
+                score = flux * physics.total_xs(particle_container, simulation, data)
             elif score_type == SCORE_CAPTURE:
-                score = flux * physics.macro_xs(
-                    NEUTRON_REACTION_CAPTURE, particle_container, simulation, data
-                )
-            elif score_type == SCORE_FISSION:
-                score = flux * physics.macro_xs(
+                score = flux * physics.capture_xs(particle_container, simulation, data)
+            elif (
+                score_type == SCORE_FISSION
+                and particle["particle_type"] == PARTICLE_NEUTRON
+            ):
+                score = flux * physics.neutron.macro_xs(
                     NEUTRON_REACTION_FISSION, particle_container, simulation, data
                 )
             util.atomic_add(data, idx_base + i_score, score)
@@ -410,14 +459,13 @@ def tracklength(particle_container, distance, tally, simulation, data):
             z += distance_scored * uz
         t += distance_scored * ut
 
-        # Increment index and heck if out of bounds
+        # Increment index and check if out of bounds
         if axis_crossed == AXIS_T:
             i_time += 1
             idx_base += tally["stride_time"]
             if i_time == tally["time_length"] - 1:
                 return
         elif tracklength_tally["mesh_filtered"]:
-            mesh = simulation["meshes"][tracklength_tally["mesh_filter_ID"]]
             if axis_crossed == AXIS_X:
                 if ux > 0.0:
                     i_x += 1

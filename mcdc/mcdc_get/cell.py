@@ -4,18 +4,24 @@ from numpy import int64
 from numba import njit
 
 
+from mcdc.code_factory.array_return import array_return, array_result
+
+
+import numba as nb
+
+
 @njit
 def region_RPN_tokens(index, cell, data):
     offset = cell["region_RPN_tokens_offset"]
     return int64(data[offset + index])
 
 
-@njit
+@array_return(nb.types.float64)
 def region_RPN_tokens_all(cell, data):
     start = cell["region_RPN_tokens_offset"]
     size = cell["region_RPN_tokens_length"]
     end = start + size
-    return data[start:end]
+    return array_result(data[start:end])
 
 
 @njit
@@ -26,11 +32,11 @@ def region_RPN_tokens_last(cell, data):
     return int64(data[end - 1])
 
 
-@njit
+@array_return(nb.types.float64)
 def region_RPN_tokens_chunk(start, length, cell, data):
     start += cell["region_RPN_tokens_offset"]
     end = start + length
-    return data[start:end]
+    return array_result(data[start:end])
 
 
 @njit
@@ -39,12 +45,12 @@ def surface_IDs(index, cell, data):
     return int64(data[offset + index])
 
 
-@njit
+@array_return(nb.types.float64)
 def surface_IDs_all(cell, data):
     start = cell["surface_IDs_offset"]
     size = cell["N_surface"]
     end = start + size
-    return data[start:end]
+    return array_result(data[start:end])
 
 
 @njit
@@ -55,40 +61,144 @@ def surface_IDs_last(cell, data):
     return int64(data[end - 1])
 
 
-@njit
+@array_return(nb.types.float64)
 def surface_IDs_chunk(start, length, cell, data):
     start += cell["surface_IDs_offset"]
     end = start + length
-    return data[start:end]
+    return array_result(data[start:end])
+
+
+@array_return(nb.types.float64)
+def move_velocities_vector(index_1, cell, data):
+    offset = cell["move_velocities_offset"]
+    stride = 3
+    start = offset + index_1 * stride
+    end = start + stride
+    return array_result(data[start:end])
 
 
 @njit
-def collision_tally_IDs(index, cell, data):
-    offset = cell["collision_tally_IDs_offset"]
+def move_velocities(index_1, index_2, cell, data):
+    offset = cell["move_velocities_offset"]
+    stride = 3
+    return data[offset + index_1 * stride + index_2]
+
+
+@array_return(nb.types.float64)
+def move_velocities_chunk(start, length, cell, data):
+    start += cell["move_velocities_offset"]
+    end = start + length
+    return array_result(data[start:end])
+
+
+@njit
+def move_durations(index, cell, data):
+    offset = cell["move_durations_offset"]
+    return data[offset + index]
+
+
+@array_return(nb.types.float64)
+def move_durations_all(cell, data):
+    start = cell["move_durations_offset"]
+    size = cell["N_move"]
+    end = start + size
+    return array_result(data[start:end])
+
+
+@njit
+def move_durations_last(cell, data):
+    start = cell["move_durations_offset"]
+    size = cell["N_move"]
+    end = start + size
+    return data[end - 1]
+
+
+@array_return(nb.types.float64)
+def move_durations_chunk(start, length, cell, data):
+    start += cell["move_durations_offset"]
+    end = start + length
+    return array_result(data[start:end])
+
+
+@njit
+def move_time_grid(index, cell, data):
+    offset = cell["move_time_grid_offset"]
+    return data[offset + index]
+
+
+@array_return(nb.types.float64)
+def move_time_grid_all(cell, data):
+    start = cell["move_time_grid_offset"]
+    size = cell["N_move_grid"]
+    end = start + size
+    return array_result(data[start:end])
+
+
+@njit
+def move_time_grid_last(cell, data):
+    start = cell["move_time_grid_offset"]
+    size = cell["N_move_grid"]
+    end = start + size
+    return data[end - 1]
+
+
+@array_return(nb.types.float64)
+def move_time_grid_chunk(start, length, cell, data):
+    start += cell["move_time_grid_offset"]
+    end = start + length
+    return array_result(data[start:end])
+
+
+@array_return(nb.types.float64)
+def move_translations_vector(index_1, cell, data):
+    offset = cell["move_translations_offset"]
+    stride = 3
+    start = offset + index_1 * stride
+    end = start + stride
+    return array_result(data[start:end])
+
+
+@njit
+def move_translations(index_1, index_2, cell, data):
+    offset = cell["move_translations_offset"]
+    stride = 3
+    return data[offset + index_1 * stride + index_2]
+
+
+@array_return(nb.types.float64)
+def move_translations_chunk(start, length, cell, data):
+    start += cell["move_translations_offset"]
+    end = start + length
+    return array_result(data[start:end])
+
+
+@njit
+def interaction_tally_IDs(index, cell, data):
+    offset = cell["interaction_tally_IDs_offset"]
     return int64(data[offset + index])
 
 
-@njit
-def collision_tally_IDs_all(cell, data):
-    start = cell["collision_tally_IDs_offset"]
-    size = cell["N_collision_tally"]
+@array_return(nb.types.float64)
+def interaction_tally_IDs_all(cell, data):
+    start = cell["interaction_tally_IDs_offset"]
+    size = cell["N_interaction_tally"]
     end = start + size
-    return data[start:end]
+    return array_result(data[start:end])
 
 
 @njit
-def collision_tally_IDs_last(cell, data):
-    start = cell["collision_tally_IDs_offset"]
-    size = cell["N_collision_tally"]
+def interaction_tally_IDs_last(cell, data):
+    start = cell["interaction_tally_IDs_offset"]
+    size = cell["N_interaction_tally"]
     end = start + size
     return int64(data[end - 1])
 
 
-@njit
-def collision_tally_IDs_chunk(start, length, cell, data):
-    start += cell["collision_tally_IDs_offset"]
+@array_return(nb.types.float64)
+def interaction_tally_IDs_chunk(start, length, cell, data):
+    start += cell["interaction_tally_IDs_offset"]
     end = start + length
-    return data[start:end]
+    return array_result(data[start:end])
 
 
 @njit
@@ -97,12 +207,12 @@ def tracklength_tally_IDs(index, cell, data):
     return int64(data[offset + index])
 
 
-@njit
+@array_return(nb.types.float64)
 def tracklength_tally_IDs_all(cell, data):
     start = cell["tracklength_tally_IDs_offset"]
     size = cell["N_tracklength_tally"]
     end = start + size
-    return data[start:end]
+    return array_result(data[start:end])
 
 
 @njit
@@ -113,8 +223,8 @@ def tracklength_tally_IDs_last(cell, data):
     return int64(data[end - 1])
 
 
-@njit
+@array_return(nb.types.float64)
 def tracklength_tally_IDs_chunk(start, length, cell, data):
     start += cell["tracklength_tally_IDs_offset"]
     end = start + length
-    return data[start:end]
+    return array_result(data[start:end])

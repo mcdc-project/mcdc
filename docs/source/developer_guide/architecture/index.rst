@@ -98,16 +98,14 @@ Paths in the component column are relative to the top-level ``mcdc/`` package.
 The ``mcdc/object_`` modules, :class:`mcdc.Simulation`, and ``python_objects_compiler.py`` implement the model-definition and simulation-compilation stages.
 :doc:`simulation_compilation` explains their relationships, while :doc:`../extending/extending_the_object_model` explains how contributors can extend them.
 
-``main.prepare`` and ``numba_layers_generator.py`` use the generated Numba
-support to create the runtime ``simulation`` and ``data`` objects that form the
-data boundary between model compilation and transport.
-:doc:`runtime_data_layout` explains the complete representation,
-:ref:`generated_numba_support` distinguishes its three lifetimes, and
-:ref:`rebuilding_numba_support` gives the object model development workflow.
+``main.prepare`` and ``numba_layers_generator.py`` use the generated Numba support to create the runtime ``simulation`` and ``data`` objects that form the data boundary between model compilation and transport.
+:doc:`runtime_data_layout` explains the complete representation, :ref:`generated_numba_support` distinguishes its three lifetimes, and :ref:`rebuilding_numba_support` gives the object model development workflow.
 
-The ``mcdc/transport`` package implements the shared-transport stage.
-:doc:`transport_execution` explains how the execution modes run it.
-:doc:`../extending/writing_numba_compatible_transport_code` provides practical rules for extending its algorithms.
+For details on the shared transport implementation in ``mcdc/transport``:
+
+- :doc:`particle_transport` explains particle steps, endpoint events, interaction data, and tally scoring triggers.
+- :doc:`transport_execution` explains how the execution modes run it.
+- :doc:`../extending/writing_numba_compatible_transport_code` provides practical rules for extending its algorithms.
 
 Results and Output
 ------------------
@@ -156,4 +154,5 @@ Promote a helper to a broader ``util.py`` only when multiple sibling components 
    python_first_numba_accelerated_design
    simulation_compilation
    runtime_data_layout
+   particle_transport
    transport_execution

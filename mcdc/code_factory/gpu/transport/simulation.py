@@ -14,7 +14,37 @@ from mcdc.transport.simulation import source_closeout
 caching = config.caching
 
 
-@njit(cache=caching)
+# In separate storage, the device state only holds pointers to the device copies
+# of the simulation and data arena that MC/DC allocated. Copy whole buffers
+# between those and the host copies, rather than using harmonize's per-field
+# store_state/load_state, which only transfer the pointer slots.
+
+
+@njit(cache=False)
+def store_separate_state(simulation, data):
+    harmonize.memcpy_host_to_device(
+        gpu_module.cast_uintp_to_voidptr(simulation["gpu_meta"]["simulation_pointer"]),
+        simulation,
+    )
+    harmonize.memcpy_host_to_device(
+        gpu_module.cast_uintp_to_voidptr(simulation["gpu_meta"]["data_pointer"]),
+        data,
+    )
+
+
+@njit(cache=False)
+def load_separate_state(simulation, data):
+    harmonize.memcpy_device_to_host(
+        simulation,
+        gpu_module.cast_uintp_to_voidptr(simulation["gpu_meta"]["simulation_pointer"]),
+    )
+    harmonize.memcpy_device_to_host(
+        data,
+        gpu_module.cast_uintp_to_voidptr(simulation["gpu_meta"]["data_pointer"]),
+    )
+
+
+@njit(cache=False)
 def source_loop(seed, simulation, data):
     # For async execution
     iter_count = 655360000
@@ -24,6 +54,9 @@ def source_loop(seed, simulation, data):
     settings = simulation["settings"]
 
     full_work_size = simulation["mpi_work_size"]
+
+    if full_work_size == 0:
+        return
 
     if settings["gpu_strategy"] == GPU_STRATEGY_ASYNC:
         phase_size = 1000000000
@@ -39,12 +72,7 @@ def source_loop(seed, simulation, data):
 
         # Store the global state to the GPU
         if settings["gpu_storage"] == GPU_STORAGE_SEPARATE:
-            harmonize.memcpy_host_to_device(
-                simulation["gpu_meta"]["state_pointer"], simulation
-            )
-            harmonize.memcpy_host_to_device(
-                simulation["gpu_meta"]["state_pointer"], data
-            )
+            store_separate_state(simulation, data)
 
         # Execute the program, and continue to do so until it is done
         block_count = gpu_module.BLOCK_COUNT
@@ -68,15 +96,8 @@ def source_loop(seed, simulation, data):
         gpu_module.clear_flags(simulation["gpu_meta"]["program_pointer"])
 
         # Recover the original program state
-        if config.gpu_state_storage == "separate":
-            harmonize.memcpy_device_to_host(
-                simulation, simulation["gpu_meta"]["state_pointer"]
-            )
-            harmonize.memcpy_device_to_host(
-                data, simulation["gpu_meta"]["state_pointer"]
-            )
-
-        gpu_module.clear_flags(simulation["gpu_meta"]["program_pointer"])
+        if settings["gpu_storage"] == GPU_STORAGE_SEPARATE:
+            load_separate_state(simulation, data)
 
     simulation["mpi_work_size"] = full_work_size
 

@@ -12,6 +12,103 @@ from mcdc.object_.util import is_sorted
 from mcdc.print_ import print_error
 
 # ======================================================================================
+# Neutron multigroup
+# ======================================================================================
+
+
+class NeutronMultigroup(MCDCBase):
+    """Describe whether neutron multigroup transport is standard or hybrid."""
+
+    # MC/DC framework metadata
+    label = "neutron_multigroup"
+
+    hybrid: bool  # Whether neutron multigroup transport is hybrid
+
+    def __init__(self) -> None:
+        self.hybrid = True
+
+
+# ======================================================================================
+# Condensed interactions
+# ======================================================================================
+
+
+class CondensedInteractions(MCDCBase):
+    """Simulation-owned condensed-interaction configuration."""
+
+    # MC/DC framework metadata
+    label = "condensed_interactions"
+
+    proton: bool  # Whether proton interactions are condensed
+    max_fractional_energy_loss: float  # Step limit based on mean energy loss
+
+    def __init__(self) -> None:
+        self.proton = False
+        self.max_fractional_energy_loss = 1.0
+
+    def __call__(
+        self,
+        proton: bool = True,
+        max_fractional_energy_loss: float = 1.0,
+    ) -> None:
+        """Configure condensed interactions.
+
+        Calling without arguments enables all supported particle types.
+        Currently, only protons are supported.
+
+        Parameters
+        ----------
+        proton : bool, optional
+            Whether proton interactions are condensed. Defaults to true.
+        max_fractional_energy_loss : float, optional
+            Maximum expected fraction of kinetic energy lost per step, shared
+            by all supported particle types.
+            Must be in (0, 1]. Defaults to 1.0. This limits the step length,
+            not the sampled energy loss after straggling.
+
+        Examples
+        --------
+        Enable condensed interactions for all supported particle types:
+
+        >>> import mcdc
+        >>> simulation = mcdc.Simulation()
+        >>> simulation.settings.condensed_interactions()
+
+        Disable condensed interactions for protons:
+
+        >>> simulation.settings.condensed_interactions(proton=False)
+        """
+        max_fractional_energy_loss = float(max_fractional_energy_loss)
+        if not np.isfinite(max_fractional_energy_loss) or not (
+            0.0 < max_fractional_energy_loss <= 1.0
+        ):
+            print_error("max_fractional_energy_loss must be finite and in (0, 1].")
+
+        self.proton = proton
+        self.max_fractional_energy_loss = max_fractional_energy_loss
+
+
+# ======================================================================================
+# Particle-type transport settings
+# ======================================================================================
+
+
+@dataclass
+class ParticleTransportSettings(MCDCBase):
+    """Particle type-wise transport settings owned by simulation settings."""
+
+    # MC/DC framework metadata
+    label = "particle_transport_settings"
+
+    #: Whether this particle species is enabled.
+    active: bool = False
+    #: Request lower-energy outgoing particles to be transported first.
+    #: Defaults to ``True`` for electrons and ``False`` for neutrons,
+    #: protons and photons.
+    prioritize_low_energy: bool = False
+
+
+# ======================================================================================
 # Settings
 # ======================================================================================
 
@@ -54,6 +151,9 @@ class Settings(MCDCBase):
     output_name: str = "output"
     #: Whether to display transport progress. The default is ``True``.
     use_progress_bar: bool = True
+    #: Number of contiguous chunks used to reduce each tally across MPI ranks.
+    #: The default is ``1``. Small tallies use at most one chunk per bin.
+    tally_reduction_chunks: int = 1
 
     # Time census
     N_census: int = 1
@@ -76,10 +176,26 @@ class Settings(MCDCBase):
     #: is ``1.5``.
     future_bank_buffer_ratio: float = 1.5
 
-    # Multi-particle options
-    neutron_transport: bool = True
-    electron_transport: bool = False
-    proton_transport: bool = False
+    # Particle type-wise transport settings
+    neutron_transport: ParticleTransportSettings = field(
+        default_factory=ParticleTransportSettings
+    )
+    electron_transport: ParticleTransportSettings = field(
+        default_factory=lambda: ParticleTransportSettings(prioritize_low_energy=True)
+    )
+
+    proton_transport: ParticleTransportSettings = field(
+        default_factory=ParticleTransportSettings
+    )
+    photon_transport: ParticleTransportSettings = field(
+        default_factory=ParticleTransportSettings
+    )
+
+    # Transport models
+    neutron_multigroup: NeutronMultigroup = field(default_factory=NeutronMultigroup)
+    condensed_interactions: CondensedInteractions = field(
+        default_factory=CondensedInteractions
+    )
 
     # Neutron transport modes
     neutron_eigenvalue_mode: bool = False
@@ -198,21 +314,11 @@ class Settings(MCDCBase):
         # Gyration radius setup
         if gyration_radius is not None:
             self.use_gyration_radius = True
-            if gyration_radius == "all":
-                self.gyration_radius_type = GYRATION_RADIUS_ALL
-            elif gyration_radius == "infinite-x":
-                self.gyration_radius_type = GYRATION_RADIUS_INFINITE_X
-            elif gyration_radius == "infinite-y":
-                self.gyration_radius_type = GYRATION_RADIUS_INFINITE_Y
-            elif gyration_radius == "infinite-z":
-                self.gyration_radius_type = GYRATION_RADIUS_INFINITE_Z
-            elif gyration_radius == "only-x":
-                self.gyration_radius_type = GYRATION_RADIUS_ONLY_X
-            elif gyration_radius == "only-y":
-                self.gyration_radius_type = GYRATION_RADIUS_ONLY_Y
-            elif gyration_radius == "only-z":
-                self.gyration_radius_type = GYRATION_RADIUS_ONLY_Z
-            else:
+            try:
+                self.gyration_radius_type = GYRATION_RADIUS_TYPE_BY_NAME[
+                    gyration_radius
+                ]
+            except (KeyError, TypeError):
                 print_error("Unknown gyration radius type")
 
     def set_source_file(self, source_file_name: str) -> None:
@@ -239,41 +345,3 @@ class Settings(MCDCBase):
         # Set number of particles
         with h5py.File(source_file_name, "r") as f:
             self.N_particle = int(f["particles_size"][()])
-
-    def set_transported_particles(self, transported_particles: list[str]) -> None:
-        """Select the particle species enabled during transport.
-
-        Parameters
-        ----------
-        transported_particles : list of {"neutron", "electron", "proton"}
-            Particle species to enable. Species not listed are disabled.
-
-        Examples
-        --------
-        Transport neutrons only:
-
-        >>> import mcdc
-        >>> simulation = mcdc.Simulation()
-        >>> simulation.settings.set_transported_particles(["neutron"])
-
-        Enable coupled neutron and electron transport:
-
-        >>> simulation.settings.set_transported_particles(
-        ...     ["neutron", "electron"],
-        ... )
-        """
-        # Reset the flags
-        self.neutron_transport = False
-        self.electron_transport = False
-        self.proton_transport = False
-
-        # Set flags
-        for particle in transported_particles:
-            if particle == "neutron":
-                self.neutron_transport = True
-            elif particle == "electron":
-                self.electron_transport = True
-            elif particle == "proton":
-                self.proton_transport = True
-            else:
-                print_error(r"Unsupported particle types: {particle}")

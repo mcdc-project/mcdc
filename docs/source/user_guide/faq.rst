@@ -42,10 +42,8 @@ For **HPCs or non-standard hardware**, a **conda environment** can provide more 
 
 **Where can I find cross-section data for continuous-energy simulations?**
 
-CE data libraries are provided to CEMeNT members via an internal repository.
-Due to export controls they cannot be publicly distributed.
-If you need cross-section data, we recommend using `OpenMC <https://docs.openmc.org>`_ or `NJOY <http://www.njoy21.io/>`_ to generate it, then converting it to MC/DC format with the tool in ``tools/data_library_generator/neutron/``.
-See :ref:`install-data-library` for setup instructions.
+See :doc:`Data preparation <data_preparation/index>` for source libraries and instructions for preparing transport data.
+The :doc:`data format reference <../reference/data_format/index>` documents the prepared files.
 
 Installation
 ------------
@@ -124,10 +122,32 @@ Use ``h5py`` to read them:
 
    import h5py
    with h5py.File("output.h5", "r") as f:
-       print(list(f.keys()))                    # ['runtime', 'tallies']
-       print(list(f["tallies"].keys()))          # list of tally names
+       print(list(f["tallies"].keys()))
 
 See the post-processing section in :ref:`user_guide/getting_started/first_simulation:First MC/DC Simulation` for a complete example.
+
+.. _output-source-revision:
+
+**Which version of MC/DC produced my output?**
+
+The ``/version`` dataset records the installed MC/DC package version (also available as ``mcdc.__version__``).
+Its ``git_commit`` attribute gives the 12-character Git hash, and ``git_commit_time`` gives the Git committer timestamp in ISO 8601 format with its time zone.
+For an editable install, MC/DC reads the commit from the checkout when the simulation starts.
+For a wheel install, it uses the commit captured when the package was built.
+After a run, the same information is available as ``simulation.version``, ``simulation.git_commit``, and ``simulation.git_commit_time``.
+These attributes belong to the Python ``Simulation`` object and are excluded from its Numba representation.
+
+.. code-block:: python3
+
+   import h5py
+
+   with h5py.File("output.h5", "r") as f:
+       version = f["version"]
+       print(version.asstr()[()])
+       print(version.attrs.get("git_commit", "unknown"))
+       print(version.attrs.get("git_commit_time", "unknown"))
+
+The example prints ``unknown`` for a Git attribute if the revision is unavailable or the file predates that attribute.
 
 **What visualization tools work with MC/DC output?**
 

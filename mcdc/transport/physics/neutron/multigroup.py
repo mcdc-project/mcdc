@@ -6,12 +6,15 @@ from numba import njit
 
 import mcdc.mcdc_get as mcdc_get
 import mcdc.numba_types as type_
+import mcdc.transport.geometry.motion as motion
 import mcdc.transport.particle as particle_module
 import mcdc.transport.particle_bank as particle_bank_module
 import mcdc.transport.rng as rng
 import mcdc.transport.util as util
 
 from mcdc.constant import (
+    COINCIDENCE_TOLERANCE_TIME,
+    EVENT_TIME_CENSUS,
     PI,
     NEUTRON_MULTIGROUP_ENERGY_MIDPOINT,
     NEUTRON_MULTIGROUP_ENERGY_MIDPOINT_LOG,
@@ -40,7 +43,7 @@ def applicable(particle_container, simulation, data):
     if not material["has_neutron_multigroup"]:
         return False
 
-    if simulation["technique"]["neutron_multigroup"]["hybrid"]:
+    if simulation["settings"]["neutron_multigroup"]["hybrid"]:
         mgxs_ID = material["neutron_multigroup_ID"]
         mgxs = simulation["neutron_multigroup_data"][mgxs_ID]
 
@@ -161,7 +164,7 @@ def neutron_production_xs(reaction_type, particle_container, simulation, data):
 
 
 @njit
-def collision(particle_container, collision_data_container, program, data):
+def collision(particle_container, interaction_data_container, program, data):
     simulation = util.access_simulation(program)
     particle = particle_container[0]
 
@@ -251,10 +254,7 @@ def scattering(particle_container, program, data):
         particle_new["uz"] = uz_new
 
         # Get outgoing spectrum
-        stride = mgxs["G"]
-        start = mgxs["chi_s_offset"] + group * stride
-        chi_s = data[start : start + stride]
-        # Above is equivalent to: chi_s = mcdc_get.neutron_multigroup_data.chi_s_vector(group, mgxs, data)
+        chi_s = mcdc_get.neutron_multigroup_data.chi_s_vector(group, mgxs, data)
 
         # Sample outgoing energy
         xi = rng.lcg(particle_container_new)
@@ -268,8 +268,10 @@ def scattering(particle_container, program, data):
             group_out, particle_container_new, mgxs, simulation, data
         )
 
-        # Bank, but keep it if it is the last particle
-        if n == N - 1:
+        # Census takes precedence over retaining the last product.
+        if particle["event"] & EVENT_TIME_CENSUS:
+            particle_bank_module.bank_census_particle(particle_container_new, program)
+        elif n == N - 1:
             particle["alive"] = True
             particle["ux"] = particle_new["ux"]
             particle["uy"] = particle_new["uy"]
@@ -311,10 +313,7 @@ def fission(particle_container, program, data):
     nu = mcdc_get.neutron_multigroup_data.nu_f(group, mgxs, data)
     nu_p = mcdc_get.neutron_multigroup_data.nu_p(group, mgxs, data)
     if J > 0:
-        stride = mgxs["J"]
-        start = mgxs["nu_d_offset"] + group * stride
-        nu_d = data[start : start + stride]
-        # Above is equivalent to: nu_d = mcdc_get.neutron_multigroup_data.nu_d_vector(group, mgxs, data)
+        nu_d = mcdc_get.neutron_multigroup_data.nu_d_vector(group, mgxs, data)
 
     # Get number of secondaries
     N = int(
@@ -346,10 +345,7 @@ def fission(particle_container, program, data):
         total = nu_p
         if xi < total:
             prompt = True
-            stride = mgxs["G"]
-            start = mgxs["chi_p_offset"] + group * stride
-            spectrum = data[start : start + stride]
-            # Above is equivalent to: spectrum = mcdc_get.neutron_multigroup_data.chi_p_vector(group, mgxs, data)
+            spectrum = mcdc_get.neutron_multigroup_data.chi_p_vector(group, mgxs, data)
         else:
             prompt = False
 
@@ -357,13 +353,9 @@ def fission(particle_container, program, data):
             for j in range(J):
                 total += nu_d[j]
                 if xi < total:
-                    stride = mgxs["G"]
-                    start = mgxs["chi_d_offset"] + j * stride
-                    spectrum = data[start : start + stride]
-                    # Above is equivalent to:
-                    # spectrum = mcdc_get.neutron_multigroup_data.chi_d_vector(
-                    #     j, mgxs, data
-                    # )
+                    spectrum = mcdc_get.neutron_multigroup_data.chi_d_vector(
+                        j, mgxs, data
+                    )
                     decay = mcdc_get.neutron_multigroup_data.decay_rate(j, mgxs, data)
                     break
 
@@ -389,28 +381,22 @@ def fission(particle_container, program, data):
             continue
         # Below is only relevant for fixed-source problem
 
-        # Skip if it's beyond time boundary
-        if particle_new["t"] > settings["time_boundary"]:
-            continue
+        # Prompt-neutron banking
+        if prompt:
+            # To census bank
+            if particle["event"] & EVENT_TIME_CENSUS:
+                particle_bank_module.bank_census_particle(
+                    particle_container_new, program
+                )
 
-        # Check if it hits current or next census times
-        hit_current_census = False
-        hit_future_census = False
-        idx_census = simulation["idx_census"]
-        if settings["N_census"] > 1:
-            if particle_new["t"] > mcdc_get.settings.census_time(
-                idx_census, settings, data
-            ):
-                hit_current_census = True
-                if particle_new["t"] > mcdc_get.settings.census_time(
-                    idx_census + 1, settings, data
-                ):
-                    hit_future_census = True
+            # To active bank
+            elif n < N - 1:
+                particle_bank_module.bank_active_particle(
+                    particle_container_new, program
+                )
 
-        # Not hitting census --> add to active bank
-        if not hit_current_census:
-            # Keep it if it is the last particle
-            if n == N - 1:
+            # Replace current particle
+            else:
                 particle["alive"] = True
                 particle["ux"] = particle_new["ux"]
                 particle["uy"] = particle_new["uy"]
@@ -418,20 +404,73 @@ def fission(particle_container, program, data):
                 particle["t"] = particle_new["t"]
                 particle["E"] = particle_new["E"]
                 particle["w"] = particle_new["w"]
-            else:
-                particle_bank_module.bank_active_particle(
+
+        # Delayed-neutron banking
+        else:
+            # Skip if beyond time boundary
+            if (
+                particle_new["t"]
+                > settings["time_boundary"] - COINCIDENCE_TOLERANCE_TIME
+            ):
+                continue
+
+            # Move the precursor from the fission time to the emission time.
+            motion.move_product(
+                particle_container_new, particle_container, simulation, data
+            )
+
+            # Check if go to census or future bank
+            hit_current_census = False
+            hit_future_census = False
+            idx_census = simulation["idx_census"]
+            if settings["N_census"] > 1:
+                if particle_new["t"] > (
+                    mcdc_get.settings.census_time(idx_census, settings, data)
+                    - COINCIDENCE_TOLERANCE_TIME
+                ):
+                    hit_current_census = True
+                    if particle_new["t"] > (
+                        mcdc_get.settings.census_time(idx_census + 1, settings, data)
+                        - COINCIDENCE_TOLERANCE_TIME
+                    ):
+                        hit_future_census = True
+
+            # Not hitting census --> add to active bank
+            if not hit_current_census:
+                # Keep it if it is the last particle
+                if n == N - 1:
+                    particle["alive"] = True
+                    particle["x"] = particle_new["x"]
+                    particle["y"] = particle_new["y"]
+                    particle["z"] = particle_new["z"]
+                    particle["ux"] = particle_new["ux"]
+                    particle["uy"] = particle_new["uy"]
+                    particle["uz"] = particle_new["uz"]
+                    particle["t"] = particle_new["t"]
+                    particle["E"] = particle_new["E"]
+                    particle["w"] = particle_new["w"]
+                    # Relocate the retained delayed child at its emission state.
+                    particle["cell_ID"] = -1
+                    particle["material_ID"] = -1
+                    particle["surface_ID"] = -1
+                else:
+                    particle_bank_module.bank_active_particle(
+                        particle_container_new, program
+                    )
+
+            # Hit future census --> add to future bank
+            elif hit_future_census:
+                # Particle will participate in the future
+                particle_bank_module.bank_future_particle(
                     particle_container_new, program
                 )
 
-        # Hit future census --> add to future bank
-        elif hit_future_census:
-            # Particle will participate in the future
-            particle_bank_module.bank_future_particle(particle_container_new, program)
-
-        # Hit current census --> add to census bank
-        else:
-            # Particle will participate after the current census is completed
-            particle_bank_module.bank_census_particle(particle_container_new, program)
+            # Hit current census --> add to census bank
+            else:
+                # Particle will participate after the current census is completed
+                particle_bank_module.bank_census_particle(
+                    particle_container_new, program
+                )
 
 
 # ======================================================================================
@@ -441,7 +480,7 @@ def fission(particle_container, program, data):
 
 @njit
 def _get_energy_group(E, mgxs, simulation, data):
-    if simulation["technique"]["neutron_multigroup"]["hybrid"]:
+    if simulation["settings"]["neutron_multigroup"]["hybrid"]:
         offset = mgxs["energy_grid_offset"]
         length = mgxs["energy_grid_length"]
         E_grid = data[offset : offset + length]
@@ -455,7 +494,7 @@ def _get_energy_group(E, mgxs, simulation, data):
 
 @njit
 def _get_group_energy(group, rng_state, mgxs, simulation, data):
-    if simulation["technique"]["neutron_multigroup"]["hybrid"]:
+    if simulation["settings"]["neutron_multigroup"]["hybrid"]:
         E_low = mcdc_get.neutron_multigroup_data.energy_grid(group, mgxs, data)
         E_high = mcdc_get.neutron_multigroup_data.energy_grid(group + 1, mgxs, data)
         representation = mgxs["energy_representation"]

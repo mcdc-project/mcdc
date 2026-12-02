@@ -25,11 +25,22 @@ from mcdc.transport.util import (
 
 @njit
 def evaluate_data(x, data_, simulation, data):
+    return evaluate_data_with_clamp_option(x, data_, simulation, data, False)
+
+
+@njit
+def evaluate_data_clamped(x, data_, simulation, data):
+    return evaluate_data_with_clamp_option(x, data_, simulation, data, True)
+
+
+@njit
+def evaluate_data_with_clamp_option(x, data_, simulation, data, clamp):
+    """Evaluate data, optionally clamping tabulated data to its endpoint values."""
     data_type = data_["sub_type"]
     ID = data_["sub_ID"]
     if data_type == DATA_TABLE:
         table = simulation["table_data"][ID]
-        return evaluate_table(x, table, data)
+        return evaluate_table_with_clamp_option(x, table, data, clamp)
     elif data_type == DATA_POLYNOMIAL:
         polynomial = simulation["polynomial_data"][ID]
         return evaluate_polynomial(x, polynomial, data)
@@ -39,12 +50,34 @@ def evaluate_data(x, data_, simulation, data):
 
 @njit
 def evaluate_table(x, table, data):
-    offset = table["x_offset"]
-    length = table["x_length"]
-    grid = data[offset : offset + length]
-    # Above is equivalent to: grid = mcdc_get.table_data.x_all(table, data)
+    return evaluate_table_with_clamp_option(x, table, data, False)
 
-    idx = find_bin(x, grid)
+
+@njit
+def evaluate_table_clamped(x, table, data):
+    return evaluate_table_with_clamp_option(x, table, data, True)
+
+
+@njit
+def evaluate_table_with_clamp_option(x, table, data, clamp):
+    """Evaluate a table with optional constant extrapolation outside its grid."""
+    grid = mcdc_get.table_data.x_all(table, data)
+
+    if len(grid) == 1:
+        return mcdc_get.table_data.y(0, table, data)
+
+    # Clamp beyond the grid; equality is evaluated to the right of any jump.
+    if clamp:
+        if x < grid[0]:
+            return mcdc_get.table_data.y(0, table, data)
+        if x >= grid[-1]:
+            return mcdc_get.table_data.y(len(grid) - 1, table, data)
+
+    idx = min(max(find_bin(x, grid), 0), len(grid) - 2)
+    if x == grid[-1]:
+        return mcdc_get.table_data.y(len(grid) - 1, table, data)
+    while idx < len(grid) - 2 and grid[idx] == grid[idx + 1] and x >= grid[idx + 1]:
+        idx += 1
     x1 = grid[idx]
     x2 = grid[idx + 1]
     y1 = mcdc_get.table_data.y(idx, table, data)
@@ -69,15 +102,9 @@ def evaluate_table(x, table, data):
 @njit
 def get_table_interpolation_law(idx, table, data) -> int:
     """Return the interpolation law for interval [idx, idx + 1]."""
-    offset = table["interpolation_boundaries_offset"]
-    length = table["interpolation_boundaries_length"]
-    boundaries = data[offset : offset + length]
-    # Above is equivalent to: boundaries = mcdc_get.table_data.interpolation_boundaries_all(table, data)
+    boundaries = mcdc_get.table_data.interpolation_boundaries_all(table, data)
 
-    offset = table["interpolations_offset"]
-    length = table["interpolations_length"]
-    interpolations = data[offset : offset + length]
-    # Above is equivalent to: interpolations = mcdc_get.table_data.interpolations_all(table, data)
+    interpolations = mcdc_get.table_data.interpolations_all(table, data)
 
     # Boundaries are exclusive upper point indices.
     upper_point = idx + 1
@@ -91,10 +118,7 @@ def get_table_interpolation_law(idx, table, data) -> int:
 
 @njit
 def evaluate_polynomial(x, polynomial, data):
-    offset = polynomial["coefficients_offset"]
-    length = polynomial["coefficients_length"]
-    coeffs = data[offset : offset + length]
-    # Above is equivalent to: coeffs = mcdc_get.polynomial_data.coefficients_all(polynomial, data)
+    coeffs = mcdc_get.polynomial_data.coefficients_all(polynomial, data)
 
     total = 0.0
     for i in range(len(coeffs)):

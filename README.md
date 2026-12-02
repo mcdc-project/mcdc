@@ -5,6 +5,7 @@
 [![Unit Tests](https://github.com/mcdc-project/mcdc/actions/workflows/unit_test.yml/badge.svg)](https://github.com/mcdc-project/mcdc/actions/workflows/unit_test.yml)
 [![Regression Tests](https://github.com/mcdc-project/mcdc/actions/workflows/regression_test.yml/badge.svg)](https://github.com/mcdc-project/mcdc/actions/workflows/regression_test.yml)
 [![Docker Build, Test, and Publish](https://github.com/mcdc-project/mcdc/actions/workflows/docker.yml/badge.svg)](https://github.com/mcdc-project/mcdc/actions/workflows/docker.yml)
+[![Coverage Status](https://coveralls.io/repos/github/CARRE-PSAAP/mcdc/badge.svg?branch=dev)](https://coveralls.io/github/mcdc-project/mcdc?branch=dev)
 [![Documentation Build](https://github.com/mcdc-project/mcdc/actions/workflows/docs_test.yml/badge.svg)](https://mcdc.readthedocs.io/)
 [![PyPI](https://img.shields.io/pypi/v/mcdc.svg)](https://pypi.org/project/mcdc/)
 [![DOI](https://joss.theoj.org/papers/10.21105/joss.06415/status.svg)](https://doi.org/10.21105/joss.06415)
@@ -15,9 +16,9 @@ Originally initiated by the Center for Exascale Monte Carlo Neutron Transport ([
 
 ## Features
 
-- Monte Carlo neutron transport, with photon and charged-particle transport and coupled multi-particle capabilities under development
+- Neutron, photon, electron, and proton transport. Supported multi-particle simulations include photon–electron showers.
 - Time-dependent, steady-state, and eigenvalue simulations
-- Multiple physics fidelities (e.g., continuous-energy and multigroup neutron transport, with single-scattering and condensed-history charged-particle transport under development)
+- Multiple physics models for hybrid transport, spanning continuous-energy and multigroup treatments as well as discrete and condensed interactions
 - Distributed-memory parallel execution with MPI
 - Machine-portable Python implementation accelerated by Numba JIT compilation
 - Extensible architecture for prototyping new transport methods
@@ -33,6 +34,9 @@ pip install mcdc
 ```
 
 For development installation and additional options, see the [Installation Guide](https://mcdc.readthedocs.io/en/dev/user_guide/getting_started/installation.html).
+
+Official transport data are provided in the [MC/DC Data Library](https://doi.org/10.5281/zenodo.24672291).
+The data are prepared using the [MC/DC data library generators](tools/data_library_generator/).
 
 ## Documentation
 

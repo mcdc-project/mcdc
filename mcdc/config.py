@@ -12,6 +12,8 @@ from pathlib import Path
 
 from mpi4py import MPI
 
+from mcdc.constant import GPU_STORAGE_TYPE_BY_NAME, GPU_STRATEGY_TYPE_BY_NAME
+
 # ======================================================================================
 # Command-line interface
 # ======================================================================================
@@ -36,10 +38,15 @@ def _build_parser() -> argparse.ArgumentParser:
     # Simulation-setting overrides
     parser.add_argument("--N_particle", type=int, help="Number of particles")
     parser.add_argument("--N_batch", type=int, help="Number of batches")
+    parser.add_argument("--N_active", type=int, help="Number of active cycles")
     parser.add_argument("--output", type=str, help="Output file name")
     parser.add_argument("--progress_bar", default=True, action="store_true")
     parser.add_argument("--no-progress_bar", dest="progress_bar", action="store_false")
-    parser.add_argument("--runtime_output", default=False, action="store_true")
+    parser.add_argument(
+        "--no-tally_output",
+        action="store_true",
+        help="Skip storing tally results in the HDF5 output.",
+    )
 
     # Numba compilation and cache behavior
     parser.add_argument("--clear_cache", action="store_true")
@@ -57,14 +64,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "--gpu_state_storage",
         type=str,
         help="GPU state-storage strategy.",
-        choices=["separate", "managed", "united"],
+        choices=GPU_STORAGE_TYPE_BY_NAME,
         default="separate",
     )
     parser.add_argument(
         "--gpu_strategy",
         type=str,
         help="GPU scheduling strategy.",
-        choices=["async", "event"],
+        choices=GPU_STRATEGY_TYPE_BY_NAME,
         default="event",
     )
     parser.add_argument(
@@ -114,6 +121,28 @@ clear_cache = args.clear_cache
 
 
 # ======================================================================================
+# Flags for GPU platform availability
+# ======================================================================================
+
+try:
+    import numba.hip as hip
+
+    ROCM_AVAILABLE = True
+except:
+    ROCM_AVAILABLE = False
+
+if not ROCM_AVAILABLE:
+    try:
+        import numba.cuda as cuda
+
+        CUDA_AVAILABLE = True
+    except:
+        CUDA_AVAILABLE = False
+else:
+    CUDA_AVAILABLE = False
+
+
+# ======================================================================================
 # Simulation-setting overrides
 # ======================================================================================
 
@@ -133,31 +162,16 @@ def override_settings(simulation) -> bool:
     # These command-line options directly replace public Simulation settings.
     set_setting("N_particle", args.N_particle)
     set_setting("N_batch", args.N_batch)
+    if args.N_active is not None:
+        set_setting("N_active", args.N_active)
+        set_setting("N_cycle", settings.N_inactive + settings.N_active)
     set_setting("output_name", args.output)
     set_setting("use_progress_bar", args.progress_bar)
 
     # GPU names are translated into the integer constants stored at runtime.
     if target == "gpu":
-        from mcdc.constant import (
-            GPU_STORAGE_MANAGED,
-            GPU_STORAGE_SEPARATE,
-            GPU_STORAGE_UNITED,
-            GPU_STRATEGY_ASYNC,
-            GPU_STRATEGY_EVENT,
-        )
-
-        strategy = {
-            "async": GPU_STRATEGY_ASYNC,
-            "event": GPU_STRATEGY_EVENT,
-        }[args.gpu_strategy]
-        storage = {
-            "separate": GPU_STORAGE_SEPARATE,
-            "managed": GPU_STORAGE_MANAGED,
-            "united": GPU_STORAGE_UNITED,
-        }[args.gpu_state_storage]
-
-        set_setting("gpu_strategy", strategy)
-        set_setting("gpu_storage", storage)
+        set_setting("gpu_strategy", GPU_STRATEGY_TYPE_BY_NAME[args.gpu_strategy])
+        set_setting("gpu_storage", GPU_STORAGE_TYPE_BY_NAME[args.gpu_state_storage])
 
     return changed
 

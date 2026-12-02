@@ -12,6 +12,15 @@ import mcdc.transport.particle_bank as particle_bank_module
 import mcdc.transport.rng as rng
 import mcdc.transport.util as util
 
+from mcdc.constant import (
+    COINCIDENCE_TOLERANCE_TIME,
+    EVENT_TIME_CENSUS,
+    PARTICLE_NEUTRON,
+    PARTICLE_ELECTRON,
+    PARTICLE_PROTON,
+    PARTICLE_PHOTON,
+    PARTICLE_POSITRON,
+)
 from mcdc.transport.mesh import get_indices as get_mesh_indices
 
 # ======================================================================================
@@ -71,6 +80,39 @@ def global_weight_roulette(particle_container, simulation):
 
 
 @njit
+def get_weight_window_object(particle_container, program):
+    """
+    Get the appropriate weight window object that applies to the provided
+    particle.
+
+    Parameters
+    ----------
+    particle_container : ndarray
+        Container holding the particle.
+    program : object
+        Program object containing simulation state with weight window objects.
+
+    Returns
+    -------
+    ww_obj : object
+        The weight window object that corresponds to the provided particle.
+    """
+    simulation = util.access_simulation(program)
+    technique = simulation["technique"]
+    ptype = particle_container[0]["particle_type"]
+    if ptype == PARTICLE_NEUTRON:
+        ww_obj = technique["neutron_weight_windows"]
+    elif ptype == PARTICLE_ELECTRON or ptype == PARTICLE_POSITRON:
+        ww_obj = technique["electron_weight_windows"]
+    elif ptype == PARTICLE_PROTON:
+        ww_obj = technique["proton_weight_windows"]
+    elif ptype == PARTICLE_PHOTON:
+        ww_obj = technique["photon_weight_windows"]
+
+    return ww_obj
+
+
+@njit
 def weight_windows(particle_container, program, data):
     """
     Apply weight window splitting and rouletting to a particle.
@@ -84,8 +126,9 @@ def weight_windows(particle_container, program, data):
     data : object
         Simulation data for array access.
     """
-    simulation = util.access_simulation(program)
-    [lower, target, upper] = query_weight_window(particle_container, simulation, data)
+    [lower, target, upper] = query_weight_window(particle_container, program, data)
+    if upper == -1:
+        return
     # split
     split_from_weight_window(particle_container, upper, target, lower, program)
     # roulette original particle
@@ -93,7 +136,7 @@ def weight_windows(particle_container, program, data):
 
 
 @njit
-def query_weight_window(particle_container, simulation, data):
+def query_weight_window(particle_container, program, data):
     """
     Query weight window bounds for the particle.
 
@@ -101,8 +144,8 @@ def query_weight_window(particle_container, simulation, data):
     ----------
     particle_container : ndarray
         Container holding the particle.
-    simulation : object
-        Simulation state containing weight window and mesh data.
+    program : object
+        Program object containing simulation state with weight window and mesh data.
     data : object
         Simulation data for array access.
 
@@ -116,48 +159,68 @@ def query_weight_window(particle_container, simulation, data):
         Upper weight bound.
     """
     # grab objects
-    ww_obj = simulation["technique"]["weight_windows"]
-    indices = get_ww_indices(particle_container, ww_obj, simulation, data)
-    # grab the actual ww parameters
-    lower = ww_get.lower_weights(*indices, ww_obj, data)
-    target = ww_get.target_weights(*indices, ww_obj, data)
-    upper = ww_get.upper_weights(*indices, ww_obj, data)
+    ww_obj = get_weight_window_object(particle_container, program)
+    indices = get_ww_indices(particle_container, ww_obj, program, data)
+    for index in indices:
+        if index == -1:
+            return (-1.0, -1.0, -1.0)
+    lower = ww_get.weights(*indices, 0, ww_obj, data)
+    target = ww_get.weights(*indices, 1, ww_obj, data)
+    upper = ww_get.weights(*indices, 2, ww_obj, data)
     return lower, target, upper
 
 
 @njit
-def get_ww_indices(particle_container, ww_obj, simulation, data):
+def get_ww_indices(particle_container, ww_obj, program, data):
     """
-    Get flattened weight window index from particle information
+    Get the particle's bin index in each weight-window dimension.
 
     Parameters
     ----------
     particle_container : ndarray
         Container holding the particle.
-    weight_window_object : object
-        The weight window object containing index information
-    simulation : object
-        Simulation state containing weight window and mesh data.
+    ww_obj : object
+        The weight window object containing index information.
+    program : object
+        Program object containing simulation state with weight window and mesh data.
     data : object
         Simulation data for array access.
 
     Returns
     -------
-    indices: Tuple[int]
-        the flattened index in the weight window array
+    indices : tuple of int
+        Seven bin indices in (time, energy, mu, azimuthal, x, y, z) order.
     """
+    simulation = util.access_simulation(program)
     particle = particle_container[0]
+
+    # get time index
+    time_bounds = ww_get.time_bounds_all(ww_obj, data)
+    it = util.find_bin_with_rules(
+        particle["t"], time_bounds, COINCIDENCE_TOLERANCE_TIME, False
+    )
 
     # get energy index
     energy_bounds = ww_get.energy_bounds_all(ww_obj, data)
     energy = particle["E"]
     ie = util.find_bin(energy, energy_bounds)
 
+    # get angular indices
+    mu, azimuthal = util.calculate_angles(particle_container, ww_obj["polar_reference"])
+
+    # mu
+    mu_bounds = ww_get.mu_bounds_all(ww_obj, data)
+    imu = util.find_bin(mu, mu_bounds)
+
+    # azimuthal
+    azi_bounds = ww_get.azi_bounds_all(ww_obj, data)
+    ia = util.find_bin(azimuthal, azi_bounds)
+
     # get spatial index
     mesh = simulation["meshes"][ww_obj["mesh_ID"]]
     idx, idy, idz = get_mesh_indices(particle_container, mesh, simulation, data)
 
-    return (ie, idx, idy, idz)
+    return (it, ie, imu, ia, idx, idy, idz)
 
 
 @njit
@@ -189,7 +252,10 @@ def split_from_weight_window(particle_container, w_upper, w_target, w_lower, pro
         for _ in range(num_split_to_target - 1):
             container_copy = util.local_array(1, type_.particle)
             particle_module.copy_as_child(container_copy, particle_container)
-            particle_bank_module.bank_active_particle(container_copy, program)
+            if particle["event"] & EVENT_TIME_CENSUS:
+                particle_bank_module.bank_census_particle(container_copy, program)
+            else:
+                particle_bank_module.bank_active_particle(container_copy, program)
 
         # bank residual particle
         residual_weight = weight - num_split_to_target * w_target
@@ -200,7 +266,10 @@ def split_from_weight_window(particle_container, w_upper, w_target, w_lower, pro
             residual_copy[0]["alive"] = True
             weight_roulette(residual_copy, w_lower, w_target)
             if residual_copy[0]["alive"]:
-                particle_bank_module.bank_active_particle(residual_copy, program)
+                if particle["event"] & EVENT_TIME_CENSUS:
+                    particle_bank_module.bank_census_particle(residual_copy, program)
+                else:
+                    particle_bank_module.bank_active_particle(residual_copy, program)
 
 
 # ======================================================================================

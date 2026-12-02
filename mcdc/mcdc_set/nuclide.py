@@ -4,6 +4,35 @@ from numba import njit
 
 
 @njit
+def neutron_reaction_IDs(index, nuclide, data, value):
+    offset = nuclide["neutron_reaction_IDs_offset"]
+    data[offset + index] = value
+
+
+@njit
+def neutron_reaction_IDs_all(nuclide, data, value):
+    start = nuclide["neutron_reaction_IDs_offset"]
+    size = nuclide["N_neutron_reaction"]
+    end = start + size
+    data[start:end] = value
+
+
+@njit
+def neutron_reaction_IDs_last(nuclide, data, value):
+    start = nuclide["neutron_reaction_IDs_offset"]
+    size = nuclide["N_neutron_reaction"]
+    end = start + size
+    data[end - 1] = value
+
+
+@njit
+def neutron_reaction_IDs_chunk(start, length, nuclide, data, value):
+    start += nuclide["neutron_reaction_IDs_offset"]
+    end = start + length
+    data[start:end] = value
+
+
+@njit
 def neutron_xs_energy_grid(index, nuclide, data, value):
     offset = nuclide["neutron_xs_energy_grid_offset"]
     data[offset + index] = value
@@ -178,6 +207,151 @@ def neutron_fission_xs_chunk(start, length, nuclide, data, value):
 
 
 @njit
+def proton_xs_energy_grid(index, nuclide, data, value):
+    offset = nuclide["proton_xs_energy_grid_offset"]
+    data[offset + index] = value
+
+
+@njit
+def proton_xs_energy_grid_all(nuclide, data, value):
+    start = nuclide["proton_xs_energy_grid_offset"]
+    size = nuclide["proton_xs_energy_grid_length"]
+    end = start + size
+    data[start:end] = value
+
+
+@njit
+def proton_xs_energy_grid_last(nuclide, data, value):
+    start = nuclide["proton_xs_energy_grid_offset"]
+    size = nuclide["proton_xs_energy_grid_length"]
+    end = start + size
+    data[end - 1] = value
+
+
+@njit
+def proton_xs_energy_grid_chunk(start, length, nuclide, data, value):
+    start += nuclide["proton_xs_energy_grid_offset"]
+    end = start + length
+    data[start:end] = value
+
+
+@njit
+def proton_total_xs(index, nuclide, data, value):
+    offset = nuclide["proton_total_xs_offset"]
+    data[offset + index] = value
+
+
+@njit
+def proton_total_xs_all(nuclide, data, value):
+    start = nuclide["proton_total_xs_offset"]
+    size = nuclide["proton_total_xs_length"]
+    end = start + size
+    data[start:end] = value
+
+
+@njit
+def proton_total_xs_last(nuclide, data, value):
+    start = nuclide["proton_total_xs_offset"]
+    size = nuclide["proton_total_xs_length"]
+    end = start + size
+    data[end - 1] = value
+
+
+@njit
+def proton_total_xs_chunk(start, length, nuclide, data, value):
+    start += nuclide["proton_total_xs_offset"]
+    end = start + length
+    data[start:end] = value
+
+
+@njit
+def proton_elastic_xs(index, nuclide, data, value):
+    offset = nuclide["proton_elastic_xs_offset"]
+    data[offset + index] = value
+
+
+@njit
+def proton_elastic_xs_all(nuclide, data, value):
+    start = nuclide["proton_elastic_xs_offset"]
+    size = nuclide["proton_elastic_xs_length"]
+    end = start + size
+    data[start:end] = value
+
+
+@njit
+def proton_elastic_xs_last(nuclide, data, value):
+    start = nuclide["proton_elastic_xs_offset"]
+    size = nuclide["proton_elastic_xs_length"]
+    end = start + size
+    data[end - 1] = value
+
+
+@njit
+def proton_elastic_xs_chunk(start, length, nuclide, data, value):
+    start += nuclide["proton_elastic_xs_offset"]
+    end = start + length
+    data[start:end] = value
+
+
+@njit
+def proton_capture_xs(index, nuclide, data, value):
+    offset = nuclide["proton_capture_xs_offset"]
+    data[offset + index] = value
+
+
+@njit
+def proton_capture_xs_all(nuclide, data, value):
+    start = nuclide["proton_capture_xs_offset"]
+    size = nuclide["proton_capture_xs_length"]
+    end = start + size
+    data[start:end] = value
+
+
+@njit
+def proton_capture_xs_last(nuclide, data, value):
+    start = nuclide["proton_capture_xs_offset"]
+    size = nuclide["proton_capture_xs_length"]
+    end = start + size
+    data[end - 1] = value
+
+
+@njit
+def proton_capture_xs_chunk(start, length, nuclide, data, value):
+    start += nuclide["proton_capture_xs_offset"]
+    end = start + length
+    data[start:end] = value
+
+
+@njit
+def proton_inelastic_xs(index, nuclide, data, value):
+    offset = nuclide["proton_inelastic_xs_offset"]
+    data[offset + index] = value
+
+
+@njit
+def proton_inelastic_xs_all(nuclide, data, value):
+    start = nuclide["proton_inelastic_xs_offset"]
+    size = nuclide["proton_inelastic_xs_length"]
+    end = start + size
+    data[start:end] = value
+
+
+@njit
+def proton_inelastic_xs_last(nuclide, data, value):
+    start = nuclide["proton_inelastic_xs_offset"]
+    size = nuclide["proton_inelastic_xs_length"]
+    end = start + size
+    data[end - 1] = value
+
+
+@njit
+def proton_inelastic_xs_chunk(start, length, nuclide, data, value):
+    start += nuclide["proton_inelastic_xs_offset"]
+    end = start + length
+    data[start:end] = value
+
+
+@njit
 def neutron_elastic_scattering_reaction_IDs(index, nuclide, data, value):
     offset = nuclide["neutron_elastic_scattering_reaction_IDs_offset"]
     data[offset + index] = value
@@ -294,87 +468,87 @@ def neutron_fission_reaction_IDs_chunk(start, length, nuclide, data, value):
 
 
 @njit
-def neutron_fission_delayed_fractions(index, nuclide, data, value):
-    offset = nuclide["neutron_fission_delayed_fractions_offset"]
+def proton_elastic_scattering_reaction_IDs(index, nuclide, data, value):
+    offset = nuclide["proton_elastic_scattering_reaction_IDs_offset"]
     data[offset + index] = value
 
 
 @njit
-def neutron_fission_delayed_fractions_all(nuclide, data, value):
-    start = nuclide["neutron_fission_delayed_fractions_offset"]
-    size = nuclide["neutron_fission_delayed_fractions_length"]
+def proton_elastic_scattering_reaction_IDs_all(nuclide, data, value):
+    start = nuclide["proton_elastic_scattering_reaction_IDs_offset"]
+    size = nuclide["N_proton_elastic_scattering_reaction"]
     end = start + size
     data[start:end] = value
 
 
 @njit
-def neutron_fission_delayed_fractions_last(nuclide, data, value):
-    start = nuclide["neutron_fission_delayed_fractions_offset"]
-    size = nuclide["neutron_fission_delayed_fractions_length"]
+def proton_elastic_scattering_reaction_IDs_last(nuclide, data, value):
+    start = nuclide["proton_elastic_scattering_reaction_IDs_offset"]
+    size = nuclide["N_proton_elastic_scattering_reaction"]
     end = start + size
     data[end - 1] = value
 
 
 @njit
-def neutron_fission_delayed_fractions_chunk(start, length, nuclide, data, value):
-    start += nuclide["neutron_fission_delayed_fractions_offset"]
+def proton_elastic_scattering_reaction_IDs_chunk(start, length, nuclide, data, value):
+    start += nuclide["proton_elastic_scattering_reaction_IDs_offset"]
     end = start + length
     data[start:end] = value
 
 
 @njit
-def neutron_fission_delayed_decay_rates(index, nuclide, data, value):
-    offset = nuclide["neutron_fission_delayed_decay_rates_offset"]
+def proton_capture_reaction_IDs(index, nuclide, data, value):
+    offset = nuclide["proton_capture_reaction_IDs_offset"]
     data[offset + index] = value
 
 
 @njit
-def neutron_fission_delayed_decay_rates_all(nuclide, data, value):
-    start = nuclide["neutron_fission_delayed_decay_rates_offset"]
-    size = nuclide["neutron_fission_delayed_decay_rates_length"]
+def proton_capture_reaction_IDs_all(nuclide, data, value):
+    start = nuclide["proton_capture_reaction_IDs_offset"]
+    size = nuclide["N_proton_capture_reaction"]
     end = start + size
     data[start:end] = value
 
 
 @njit
-def neutron_fission_delayed_decay_rates_last(nuclide, data, value):
-    start = nuclide["neutron_fission_delayed_decay_rates_offset"]
-    size = nuclide["neutron_fission_delayed_decay_rates_length"]
+def proton_capture_reaction_IDs_last(nuclide, data, value):
+    start = nuclide["proton_capture_reaction_IDs_offset"]
+    size = nuclide["N_proton_capture_reaction"]
     end = start + size
     data[end - 1] = value
 
 
 @njit
-def neutron_fission_delayed_decay_rates_chunk(start, length, nuclide, data, value):
-    start += nuclide["neutron_fission_delayed_decay_rates_offset"]
+def proton_capture_reaction_IDs_chunk(start, length, nuclide, data, value):
+    start += nuclide["proton_capture_reaction_IDs_offset"]
     end = start + length
     data[start:end] = value
 
 
 @njit
-def neutron_fission_delayed_spectrum_IDs(index, nuclide, data, value):
-    offset = nuclide["neutron_fission_delayed_spectrum_IDs_offset"]
+def proton_inelastic_scattering_reaction_IDs(index, nuclide, data, value):
+    offset = nuclide["proton_inelastic_scattering_reaction_IDs_offset"]
     data[offset + index] = value
 
 
 @njit
-def neutron_fission_delayed_spectrum_IDs_all(nuclide, data, value):
-    start = nuclide["neutron_fission_delayed_spectrum_IDs_offset"]
-    size = nuclide["N_neutron_fission_delayed_spectrum"]
+def proton_inelastic_scattering_reaction_IDs_all(nuclide, data, value):
+    start = nuclide["proton_inelastic_scattering_reaction_IDs_offset"]
+    size = nuclide["N_proton_inelastic_scattering_reaction"]
     end = start + size
     data[start:end] = value
 
 
 @njit
-def neutron_fission_delayed_spectrum_IDs_last(nuclide, data, value):
-    start = nuclide["neutron_fission_delayed_spectrum_IDs_offset"]
-    size = nuclide["N_neutron_fission_delayed_spectrum"]
+def proton_inelastic_scattering_reaction_IDs_last(nuclide, data, value):
+    start = nuclide["proton_inelastic_scattering_reaction_IDs_offset"]
+    size = nuclide["N_proton_inelastic_scattering_reaction"]
     end = start + size
     data[end - 1] = value
 
 
 @njit
-def neutron_fission_delayed_spectrum_IDs_chunk(start, length, nuclide, data, value):
-    start += nuclide["neutron_fission_delayed_spectrum_IDs_offset"]
+def proton_inelastic_scattering_reaction_IDs_chunk(start, length, nuclide, data, value):
+    start += nuclide["proton_inelastic_scattering_reaction_IDs_offset"]
     end = start + length
     data[start:end] = value

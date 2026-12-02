@@ -1,13 +1,11 @@
-"""
-Surface operations based on the quadric equation:
-   f(x,y,z) = Axx + Byy + Czz + Dxy + Exz + Fyz + Gx + Hy + Iz + J
-"""
+"""Dispatch geometric operations to the specialized surface kernels."""
 
 from numba import njit
 
 ####
 
 import mcdc.mcdc_get as mcdc_get
+import mcdc.transport.geometry.motion as motion
 import mcdc.transport.geometry.surface.plane_x as plane_x
 import mcdc.transport.geometry.surface.plane_y as plane_y
 import mcdc.transport.geometry.surface.plane_z as plane_z
@@ -15,6 +13,11 @@ import mcdc.transport.geometry.surface.plane as plane
 import mcdc.transport.geometry.surface.cylinder_x as cylinder_x
 import mcdc.transport.geometry.surface.cylinder_y as cylinder_y
 import mcdc.transport.geometry.surface.cylinder_z as cylinder_z
+import mcdc.transport.geometry.surface.cylinder as cylinder
+import mcdc.transport.geometry.surface.cone_x as cone_x
+import mcdc.transport.geometry.surface.cone_y as cone_y
+import mcdc.transport.geometry.surface.cone_z as cone_z
+import mcdc.transport.geometry.surface.cone as cone
 import mcdc.transport.geometry.surface.sphere as sphere
 import mcdc.transport.geometry.surface.quadric as quadric
 import mcdc.transport.geometry.surface.torus_x as torus_x
@@ -24,7 +27,6 @@ import mcdc.transport.geometry.surface.torus as torus
 
 from mcdc.constant import (
     COINCIDENCE_TOLERANCE,
-    COINCIDENCE_TOLERANCE_TIME,
     INF,
     SURFACE_PLANE_X,
     SURFACE_PLANE_Y,
@@ -39,12 +41,12 @@ from mcdc.constant import (
     SURFACE_CONE_X,
     SURFACE_CONE_Y,
     SURFACE_CONE_Z,
+    SURFACE_CONE,
     SURFACE_TORUS_X,
     SURFACE_TORUS_Y,
     SURFACE_TORUS_Z,
     SURFACE_TORUS,
 )
-from mcdc.transport.util import find_bin_with_rules
 
 
 @njit
@@ -80,7 +82,7 @@ def evaluate(particle_container, surface, data):
         x_original = particle["x"]
         y_original = particle["y"]
         z_original = particle["z"]
-        idx = _get_move_idx(particle["t"], surface, data)
+        idx = motion.get_move_idx(particle["t"], surface, data)
         _translate_particle_position(particle_container, surface, idx, data)
 
     if surface["linear"]:
@@ -100,15 +102,17 @@ def evaluate(particle_container, surface, data):
         elif surface["type"] == SURFACE_CYLINDER_Z:
             result = cylinder_z.evaluate(particle_container, surface)
         elif surface["type"] == SURFACE_CYLINDER:
-            result = quadric.evaluate(particle_container, surface)
+            result = cylinder.evaluate(particle_container, surface)
         elif surface["type"] == SURFACE_SPHERE:
             result = sphere.evaluate(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_X:
-            result = quadric.evaluate(particle_container, surface)
+            result = cone_x.evaluate(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_Y:
-            result = quadric.evaluate(particle_container, surface)
+            result = cone_y.evaluate(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_Z:
-            result = quadric.evaluate(particle_container, surface)
+            result = cone_z.evaluate(particle_container, surface)
+        elif surface["type"] == SURFACE_CONE:
+            result = cone.evaluate(particle_container, surface)
         elif surface["type"] == SURFACE_QUADRIC:
             result = quadric.evaluate(particle_container, surface)
     if surface["quartic"]:
@@ -146,7 +150,7 @@ def get_normal_component(particle_container, speed, surface, data):
         ux_original = particle["ux"]
         uy_original = particle["uy"]
         uz_original = particle["uz"]
-        idx = _get_move_idx(particle["t"], surface, data)
+        idx = motion.get_move_idx(particle["t"], surface, data)
         _translate_particle_position(particle_container, surface, idx, data)
         _translate_particle_direction(particle_container, speed, surface, idx, data)
 
@@ -167,15 +171,17 @@ def get_normal_component(particle_container, speed, surface, data):
         elif surface["type"] == SURFACE_CYLINDER_Z:
             result = cylinder_z.get_normal_component(particle_container, surface)
         elif surface["type"] == SURFACE_CYLINDER:
-            result = quadric.get_normal_component(particle_container, surface)
+            result = cylinder.get_normal_component(particle_container, surface)
         elif surface["type"] == SURFACE_SPHERE:
             result = sphere.get_normal_component(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_X:
-            result = quadric.get_normal_component(particle_container, surface)
+            result = cone_x.get_normal_component(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_Y:
-            result = quadric.get_normal_component(particle_container, surface)
+            result = cone_y.get_normal_component(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_Z:
-            result = quadric.get_normal_component(particle_container, surface)
+            result = cone_z.get_normal_component(particle_container, surface)
+        elif surface["type"] == SURFACE_CONE:
+            result = cone.get_normal_component(particle_container, surface)
         elif surface["type"] == SURFACE_QUADRIC:
             result = quadric.get_normal_component(particle_container, surface)
     if surface["quartic"]:
@@ -223,15 +229,17 @@ def reflect(particle_container, surface):
         elif surface["type"] == SURFACE_CYLINDER_Z:
             return cylinder_z.reflect(particle_container, surface)
         elif surface["type"] == SURFACE_CYLINDER:
-            return quadric.reflect(particle_container, surface)
+            return cylinder.reflect(particle_container, surface)
         elif surface["type"] == SURFACE_SPHERE:
             return sphere.reflect(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_X:
-            return quadric.reflect(particle_container, surface)
+            return cone_x.reflect(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_Y:
-            return quadric.reflect(particle_container, surface)
+            return cone_y.reflect(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_Z:
-            return quadric.reflect(particle_container, surface)
+            return cone_z.reflect(particle_container, surface)
+        elif surface["type"] == SURFACE_CONE:
+            return cone.reflect(particle_container, surface)
         elif surface["type"] == SURFACE_QUADRIC:
             return quadric.reflect(particle_container, surface)
     if surface["quartic"]:
@@ -284,15 +292,17 @@ def _get_distance_static(particle_container, surface):
         elif surface["type"] == SURFACE_CYLINDER_Z:
             return cylinder_z.get_distance(particle_container, surface)
         elif surface["type"] == SURFACE_CYLINDER:
-            return quadric.get_distance(particle_container, surface)
+            return cylinder.get_distance(particle_container, surface)
         elif surface["type"] == SURFACE_SPHERE:
             return sphere.get_distance(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_X:
-            return quadric.get_distance(particle_container, surface)
+            return cone_x.get_distance(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_Y:
-            return quadric.get_distance(particle_container, surface)
+            return cone_y.get_distance(particle_container, surface)
         elif surface["type"] == SURFACE_CONE_Z:
-            return quadric.get_distance(particle_container, surface)
+            return cone_z.get_distance(particle_container, surface)
+        elif surface["type"] == SURFACE_CONE:
+            return cone.get_distance(particle_container, surface)
         elif surface["type"] == SURFACE_QUADRIC:
             return quadric.get_distance(particle_container, surface)
         else:
@@ -326,7 +336,7 @@ def _get_distance_moving(particle_container, speed, surface, data):
     t_original = particle["t"]
 
     # Move interval index
-    idx = _get_move_idx(particle["t"], surface, data)
+    idx = motion.get_move_idx(particle["t"], surface, data)
 
     # Distance accumulator
     total_distance = 0.0
@@ -390,52 +400,13 @@ def _get_distance_moving(particle_container, speed, surface, data):
 
 
 @njit
-def _get_move_idx(t, surface, data):
-    """
-    Get moving interval index wrt the given time
-    """
-    time_grid = data[
-        surface["move_time_grid_offset"] : (
-            surface["move_time_grid_offset"] + surface["N_move_grid"]
-        )
-    ]
-    # Above is equivalent to: time_grid = mcdc_get.surface.move_time_grid_all(surface, data)
-    tolerance = COINCIDENCE_TOLERANCE_TIME
-    go_lower = False
-    idx = find_bin_with_rules(t, time_grid, tolerance, go_lower)
-
-    # Coinciding cases
-    if abs(time_grid[idx + 1] - t) < COINCIDENCE_TOLERANCE:
-        idx += 1
-
-    return idx
-
-
-@njit
 def _translate_particle_position(particle_container, surface, idx, data):
-    """
-    Translate particle position wrt the given surface moving interval index
-    """
+    """Translate the particle into the surface's moving coordinate frame."""
     particle = particle_container[0]
-
-    # Surface move translations
-    start = surface["move_translations_offset"] + idx * 3
-    trans_0 = data[start : start + 3]
-    # Above is equivalent to: trans_0 = mcdc_get.surface.move_translations_vector(idx, surface, data)
-
-    # Surface move velocities
-    start = surface["move_velocities_offset"] + idx * 3
-    V = data[start : start + 3]
-    # Above is equivalent to: V = mcdc_get.surface.move_velocities_vector(idx, surface, data)
-
-    # Surface move time grid
-    time_0 = mcdc_get.surface.move_time_grid(idx, surface, data)
-
-    # Translate the particle
-    t_local = particle["t"] - time_0
-    particle["x"] -= trans_0[0] + V[0] * t_local
-    particle["y"] -= trans_0[1] + V[1] * t_local
-    particle["z"] -= trans_0[2] + V[2] * t_local
+    dx, dy, dz = motion.get_translation(particle["t"], surface, data, idx)
+    particle["x"] -= dx
+    particle["y"] -= dy
+    particle["z"] -= dz
 
 
 @njit
@@ -446,9 +417,7 @@ def _translate_particle_direction(particle_container, speed, surface, idx, data)
     particle = particle_container[0]
 
     # Surface move velocities
-    start = surface["move_velocities_offset"] + idx * 3
-    V = data[start : start + 3]
-    # Above is equivalent to: V = mcdc_get.surface.move_velocities_vector(idx, surface, data)
+    V = mcdc_get.surface.move_velocities_vector(idx, surface, data)
 
     # Translate the particle
     particle["ux"] -= V[0] / speed

@@ -1,5 +1,6 @@
 from typing import Annotated
 
+import numba as nb
 import numpy as np
 import pytest
 from numpy.typing import NDArray
@@ -129,8 +130,8 @@ def test_scalar_integer_getters_cast_values_from_data():
 
 def test_float_and_bulk_getters_remain_zero_copy_views():
     assert "return data[offset + index]" in _accessor_1d_element("example", "values")
-    assert "return data[start:end]" in _accessor_1d_all(
-        "example", "values", "values_length"
+    assert "return array_result(data[start:end])" in _accessor_1d_all(
+        "example", "values", "values_length", nb.types.float64
     )
 
 
@@ -150,7 +151,7 @@ def test_unsupported_accessor_rank_is_rejected_before_generation():
         "example": [AccessorTarget("values", ("N1", "N2", "N3", "N4", "N5"), False)]
     }
 
-    with pytest.raises(ValueError, match="one through four dimensions"):
+    with pytest.raises(ValueError, match="one through four or eight dimensions"):
         validate_accessor_targets(targets)
 
 

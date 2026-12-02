@@ -2,18 +2,19 @@ from numba import njit
 
 ####
 
-from mcdc.constant import COINCIDENCE_TOLERANCE, COINCIDENCE_TOLERANCE_TIME
 import mcdc.mcdc_get as mcdc_get
+import mcdc.transport.geometry.motion as motion
 import mcdc.transport.rng as rng
 
 from mcdc.transport.distribution import (
+    sample_distribution_with_scale,
     sample_uniform,
-    sample_tabulated,
-    sample_pmf,
+    sample_table,
+    sample_table_with_interval,
     sample_white_direction,
     sample_isotropic_direction,
-    sample_direction,
 )
+from mcdc.transport.linalg import direction_from_angles
 from mcdc.transport.util import find_bin_with_rules
 
 
@@ -23,14 +24,10 @@ def source_particle(particle_container, seed, simulation, data):
     particle["rng_seed"] = seed
 
     # Sample source
-    # TODO: use cdf and binary search instead
     xi = rng.lcg(particle_container)
-    tot = 0.0
-    source = simulation["sources"][0]
-    for source in simulation["sources"]:
-        tot += source["probability"]
-        if tot >= xi:
-            break
+    source_cdf = mcdc_get.simulation.source_cdf_all(simulation, data)
+    source_idx = find_bin_with_rules(xi, source_cdf, 0.0, False)
+    source = simulation["sources"][source_idx]
 
     # Position
     if source["point_source"]:
@@ -38,11 +35,33 @@ def source_particle(particle_container, seed, simulation, data):
         y = source["point"][1]
         z = source["point"][2]
     else:
-        x = sample_uniform(source["x"][0], source["x"][1], particle_container)
-        y = sample_uniform(source["y"][0], source["y"][1], particle_container)
-        z = sample_uniform(source["z"][0], source["z"][1], particle_container)
+        x = sample_position_axis(
+            source["uniform_x"],
+            source["x"],
+            source["x_pdf_ID"],
+            particle_container,
+            simulation,
+            data,
+        )
+        y = sample_position_axis(
+            source["uniform_y"],
+            source["y"],
+            source["y_pdf_ID"],
+            particle_container,
+            simulation,
+            data,
+        )
+        z = sample_position_axis(
+            source["uniform_z"],
+            source["z"],
+            source["z_pdf_ID"],
+            particle_container,
+            simulation,
+            data,
+        )
 
     # Direction
+    polar_interval = 0
     if source["isotropic_direction"]:
         ux, uy, uz = sample_isotropic_direction(particle_container)
     elif source["white_direction"]:
@@ -55,71 +74,94 @@ def source_particle(particle_container, seed, simulation, data):
         uy = source["direction"][1]
         uz = source["direction"][2]
     else:
-        ux, uy, uz = sample_direction(
-            source["polar_cosine"],
-            source["azimuthal"],
-            source["direction"],
-            particle_container,
-        )
+        if source["uniform_polar_cosine"]:
+            mu = sample_uniform(
+                source["polar_cosine"][0],
+                source["polar_cosine"][1],
+                particle_container,
+            )
+        else:
+            if source["energy_at_polar_cosine_active"]:
+                mu, polar_interval = _sample_source_table_with_interval(
+                    source["polar_cosine_pdf_ID"],
+                    particle_container,
+                    simulation,
+                    data,
+                )
+            else:
+                mu = _sample_source_table(
+                    source["polar_cosine_pdf_ID"],
+                    particle_container,
+                    simulation,
+                    data,
+                )
+
+        if source["uniform_azimuthal"]:
+            azi = sample_uniform(
+                source["azimuthal"][0],
+                source["azimuthal"][1],
+                particle_container,
+            )
+        else:
+            azi = _sample_source_table(
+                source["azimuthal_pdf_ID"],
+                particle_container,
+                simulation,
+                data,
+            )
+
+        ux, uy, uz = direction_from_angles(mu, azi, source["direction"])
 
     # Energy
-    if source["mono_energetic"]:
+    if source["energy_at_polar_cosine_active"]:
+        if source["energy_at_polar_cosine_is_distribution"]:
+            ID = source["energy_at_polar_cosine_distribution_ID"]
+            distribution = simulation["distributions"][ID]
+            E = sample_distribution_with_scale(
+                mu,
+                distribution,
+                particle_container,
+                simulation,
+                data,
+            )
+        else:
+            E = _interpolate_energy_at_polar_cosine(
+                mu,
+                polar_interval,
+                source,
+                simulation,
+                data,
+            )
+    elif source["mono_energetic"]:
         E = source["energy"]
     elif source["discrete_energy"]:
         ID = source["energy_pmf_ID"]
         sub_ID = simulation["distributions"][ID]["sub_ID"]
-        pmf = simulation["pmf_distributions"][sub_ID]
-        E = sample_pmf(pmf, particle_container, data)
+        pmf = simulation["table_distributions"][sub_ID]
+        E = sample_table(pmf, particle_container, simulation, data)
     else:
-        ID = source["energy_pdf_ID"]
-        sub_ID = simulation["distributions"][ID]["sub_ID"]
-        table = simulation["tabulated_distributions"][sub_ID]
-        E = sample_tabulated(table, particle_container, simulation, data)
+        E = _sample_source_table(
+            source["energy_pdf_ID"], particle_container, simulation, data
+        )
 
     # Time
     if source["discrete_time"]:
         t = source["time"]
-    else:
+    elif source["uniform_time"]:
         t = sample_uniform(
             source["time_range"][0], source["time_range"][1], particle_container
+        )
+    else:
+        t = _sample_source_table(
+            source["time_pdf_ID"], particle_container, simulation, data
         )
 
     # Motion translation
     if source["moving"]:
-        # Get moving interval index wrt the given time
-        time_grid = data[
-            source["move_time_grid_offset"] : (
-                source["move_time_grid_offset"] + source["N_move_grid"]
-            )
-        ]
-        # Above is equivalent to: time_grid = mcdc_get.source.move_time_grid_all(source, data)
-
-        tolerance = COINCIDENCE_TOLERANCE_TIME
-        go_lower = False
-        idx = find_bin_with_rules(t, time_grid, tolerance, go_lower)
-
-        # Coinciding cases
-        if abs(time_grid[idx + 1] - t) < COINCIDENCE_TOLERANCE:
-            idx += 1
-
-        # Source move translations
-        start = source["move_translations_offset"] + idx * 3
-        trans_0 = data[start : start + 3]
-        # Above is equivalent to: trans_0 = mcdc_get.source.move_translations_vector(idx, source, data)
-
-        # Source move velocities
-        start = source["move_velocities_offset"] + idx * 3
-        V = data[start : start + 3]
-        # Above is equivalent to: V = mcdc_get.source.move_velocities_vector(idx, source, data)
-
-        # Source move time grid
-        time_0 = mcdc_get.source.move_time_grid(idx, source, data)
-
-        # Translate the particle
-        t_local = t - time_0
-        x += trans_0[0] + V[0] * t_local
-        y += trans_0[1] + V[1] * t_local
-        z += trans_0[2] + V[2] * t_local
+        dx, dy, dz = motion.get_translation(t, source, data)
+        x += dx
+        y += dy
+        z += dz
 
     # Make and return particle
     particle["x"] = x
@@ -132,3 +174,46 @@ def source_particle(particle_container, seed, simulation, data):
     particle["E"] = E
     particle["w"] = 1.0
     particle["particle_type"] = source["particle_type"]
+
+
+@njit
+def sample_position_axis(uniform, bounds, pdf_ID, rng_state, simulation, data):
+    """Sample one independent source-position coordinate."""
+    if uniform:
+        return sample_uniform(bounds[0], bounds[1], rng_state)
+
+    return _sample_source_table(pdf_ID, rng_state, simulation, data)
+
+
+@njit
+def _sample_source_table(pdf_ID, rng_state, simulation, data):
+    """Sample one of a source's tabulated continuous distributions."""
+    sub_ID = simulation["distributions"][pdf_ID]["sub_ID"]
+    table = simulation["table_distributions"][sub_ID]
+    return sample_table(table, rng_state, simulation, data)
+
+
+@njit
+def _sample_source_table_with_interval(pdf_ID, rng_state, simulation, data):
+    """Sample a source distribution and retain its interpolation interval."""
+    sub_ID = simulation["distributions"][pdf_ID]["sub_ID"]
+    table = simulation["table_distributions"][sub_ID]
+    return sample_table_with_interval(table, rng_state, simulation, data)
+
+
+@njit
+def _interpolate_energy_at_polar_cosine(mu, interval, source, simulation, data):
+    """Interpolate deterministic source energy in the sampled cosine interval."""
+    pdf_ID = source["polar_cosine_pdf_ID"]
+    sub_ID = simulation["distributions"][pdf_ID]["sub_ID"]
+    table = simulation["table_distributions"][sub_ID]
+    pdf_data = simulation["data"][table["pdf_ID"]]
+    pdf_table = simulation["table_data"][pdf_data["sub_ID"]]
+
+    mu_0 = mcdc_get.table_data.x(interval, pdf_table, data)
+    mu_1 = mcdc_get.table_data.x(interval + 1, pdf_table, data)
+    energy_0 = mcdc_get.source.energy_at_polar_cosine(interval, source, data)
+    energy_1 = mcdc_get.source.energy_at_polar_cosine(interval + 1, source, data)
+
+    fraction = (mu - mu_0) / (mu_1 - mu_0)
+    return energy_0 + fraction * (energy_1 - energy_0)

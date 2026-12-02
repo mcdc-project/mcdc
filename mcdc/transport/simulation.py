@@ -77,11 +77,15 @@ def fixed_source_simulation(simulation_container, data):
             # Time census-based tally closeout
             if use_census_based_tally:
                 tally_module.closeout.reduce(simulation, data)
-                tally_module.closeout.accumulate(simulation, data)
                 if simulation["mpi_master"]:
+                    tally_module.closeout.accumulate_statistics_and_reset_scores(
+                        simulation, data
+                    )
                     with objmode():
                         output_module.generate_census_based_tally(simulation, data)
-                tally_module.closeout.reset_sum_bins(simulation, data)
+                    tally_module.closeout.reset_statistics(simulation, data)
+                else:
+                    tally_module.closeout.reset_scores(simulation, data)
 
             # Terminate census loop if all banks are empty
             if (
@@ -103,11 +107,18 @@ def fixed_source_simulation(simulation_container, data):
             if not use_census_based_tally:
                 # Tally history closeout
                 tally_module.closeout.reduce(simulation, data)
-                tally_module.closeout.accumulate(simulation, data)
+                if simulation["mpi_master"]:
+                    tally_module.closeout.accumulate_statistics_and_reset_scores(
+                        simulation, data
+                    )
+                else:
+                    tally_module.closeout.reset_scores(simulation, data)
 
     # Tally closeout
     if not use_census_based_tally:
         tally_module.closeout.finalize(simulation, data)
+    else:
+        tally_module.closeout.finalize_census(simulation, data)
 
 
 def eigenvalue_simulation(simulation_container, data):
@@ -137,7 +148,12 @@ def eigenvalue_simulation(simulation_container, data):
         tally_module.closeout.eigenvalue_cycle(simulation, data)
         if simulation["cycle_active"]:
             tally_module.closeout.reduce(simulation, data)
-            tally_module.closeout.accumulate(simulation, data)
+            if simulation["mpi_master"]:
+                tally_module.closeout.accumulate_statistics_and_reset_scores(
+                    simulation, data
+                )
+            else:
+                tally_module.closeout.reset_scores(simulation, data)
 
         # Manage particle banks: population control and work rebalance
         particle_bank_module.manage_particle_banks(simulation)
@@ -163,6 +179,10 @@ def eigenvalue_simulation(simulation_container, data):
 
 @njit
 def source_loop(seed, simulation, data):
+    """
+    For GPU support, update source_loop in mcdc/code_factory/gpu/transport/simulation.py.
+    Its make_work callback in mcdc/code_factory/gpu/program_builder.py assigns source histories.
+    """
     # Progress bar indicator
     N_prog = 0
 
@@ -177,7 +197,7 @@ def source_loop(seed, simulation, data):
         # Run the source particle and its secondaries
         exhaust_active_bank(simulation, data)
 
-        source_closeout(simulation, idx_work, N_prog, data)
+        N_prog = source_closeout(simulation, idx_work, N_prog, data)
 
 
 @njit
@@ -233,6 +253,10 @@ def generate_source_particle(work_start, idx_work, seed, program, data):
 
 @njit
 def exhaust_active_bank(simulation, data):
+    """
+    For GPU support, mirror active-bank scheduling changes in
+    mcdc/code_factory/gpu/transport/particle_bank.py (bank_active_particle).
+    """
     particle_container = util.local_array(1, type_.particle)
     particle = particle_container[0]
 
@@ -247,13 +271,9 @@ def exhaust_active_bank(simulation, data):
 
 @njit
 def source_closeout(simulation, idx_work, N_prog, data):
-    # Tally history closeout for one-batch fixed-source simulation
-    if (
-        not simulation["settings"]["neutron_eigenvalue_mode"]
-        and simulation["settings"]["N_batch"] == 1
-    ):
-        if not simulation["settings"]["use_census_based_tally"]:
-            tally_module.closeout.accumulate(simulation, data)
+    # Tally closeout for history-based statistics
+    if simulation["history_based_statistics"]:
+        tally_module.closeout.accumulate_statistics_and_reset_scores(simulation, data)
 
     # Progress printout
     percent = (idx_work + 1.0) / simulation["mpi_work_size"]
@@ -261,6 +281,7 @@ def source_closeout(simulation, idx_work, N_prog, data):
         N_prog += 1
         with objmode():
             print_progress(percent, simulation)
+    return N_prog
 
 
 # ======================================================================================
@@ -270,7 +291,16 @@ def source_closeout(simulation, idx_work, N_prog, data):
 
 @njit
 def particle_loop(particle_container, simulation, data):
+    """
+    For GPU support, update the step callback in mcdc/code_factory/gpu/program_builder.py
+    when changing what runs before the first step or when a particle takes another step.
+    """
     particle = particle_container[0]
+
+    # Apply techniques
+    apply_techniques(particle_container, simulation, data)
+    if not particle["alive"]:
+        return
 
     while particle["alive"]:
         step_particle(particle_container, simulation, data)
@@ -279,102 +309,110 @@ def particle_loop(particle_container, simulation, data):
 @njit
 def step_particle(particle_container, program, data):
     simulation = util.access_simulation(program)
+    settings = simulation["settings"]
     particle = particle_container[0]
 
-    # Determine and move to event
-    move_to_event(particle_container, simulation, data)
+    # ==================================================================================
+    # Preparation
+    # ==================================================================================
 
-    # Execute events
+    # Reset particle event flags
+    particle["event"] = EVENT_NONE
+
+    # Inspect geometry
+    d_geometry = inspect_geometry(particle_container, simulation, data)
     if particle["event"] == EVENT_LOST:
+        return
+
+    # Determine distance to next events
+    distance = determine_next_events(particle_container, d_geometry, simulation, data)
+    if particle["event"] == EVENT_LOST:
+        return
+
+    # ==================================================================================
+    # Advance
+    # ==================================================================================
+
+    # Move particle
+    move_particle(particle_container, distance, simulation, data)
+
+    # Condensed interactions
+    if use_condensed_interactions(particle_container, settings):
+        condensed_interactions(particle_container, distance, simulation, data)
+        if not particle["alive"]:
+            return
+
+    # ==================================================================================
+    # Main event
+    # ==================================================================================
+
+    # Time boundary crossing
+    if particle["event"] == EVENT_TIME_BOUNDARY:
+        particle["alive"] = False
         return
 
     # Collision
     if particle["event"] & EVENT_COLLISION:
-        collision_data_container = util.local_array(1, type_.collision_data)
+        collision(particle_container, program, data)
+        if not particle["alive"]:
+            return
 
-        # Execute the physics
-        physics.collision(particle_container, collision_data_container, program, data)
+    # Geometry crossing
+    elif particle["event"] & EVENT_GEOMETRY_CROSSING:
+        geometry_crossing(particle_container, simulation, data)
+        if not particle["alive"]:
+            return
 
-        # Score collision tallies
-        if simulation["cycle_active"]:
-            cell = simulation["cells"][particle["cell_ID"]]
-            for i in range(cell["N_collision_tally"]):
-                tally_ID = mcdc_get.cell.collision_tally_IDs(i, cell, data)
-                tally = simulation["tallies"][tally_ID]
-                tally_module.score.collision(
-                    particle_container,
-                    collision_data_container,
-                    tally,
-                    simulation,
-                    data,
-                )
+    # ==================================================================================
+    # Post treatments
+    # ==================================================================================
 
-    # Surface and domain crossing
-    if particle["event"] & EVENT_SURFACE_CROSSING:
-        surface_crossing(particle_container, simulation, data)
+    # Apply techniques
+    apply_techniques(particle_container, program, data)
+    if not particle["alive"]:
+        return
 
     # Census time crossing
     if particle["event"] & EVENT_TIME_CENSUS:
         particle_bank_module.bank_census_particle(particle_container, program)
         particle["alive"] = False
 
-    # Time boundary crossing
-    if particle["event"] & EVENT_TIME_BOUNDARY:
-        particle["alive"] = False
-
-    # ==================================================================================
-    # Apply techniques
-    # ==================================================================================
-
-    # Skip if not alive
-    if not particle["alive"]:
-        return
-
-    # Weight windows
-    if simulation["technique"]["weight_windows"]["active"]:
-        technique.weight_windows(particle_container, program, data)
-
-    # Global weight roulette
-    if simulation["technique"]["global_weight_roulette"]["active"]:
-        technique.global_weight_roulette(particle_container, simulation)
-
 
 @njit
-def move_to_event(particle_container, simulation, data):
-    settings = simulation["settings"]
+def inspect_geometry(particle_container, simulation, data):
+    """
+    Locate the particle and record its next geometry crossing.
 
-    # ==================================================================================
-    # Preparation (as needed)
-    # ==================================================================================
-
+    - Set particle top cell and material IDs (if not lost)
+    - Set surface ID for surface actions, or -1 for a lattice-only crossing
+    - Set EVENT_LOST if lost; otherwise retain EVENT_NONE until event determination
+    - Return distance to the geometry crossing, or zero if lost
+    """
     particle = particle_container[0]
 
     # Locate the material before evaluating material-dependent transport data.
     if particle["material_ID"] == -1:
         if not geometry.locate_particle(particle_container, simulation, data):
             particle["event"] = EVENT_LOST
-            return
+            return 0.0
 
-    # ==================================================================================
-    # Geometry inspection
-    # ==================================================================================
-    #   - Set particle top cell and material IDs (if not lost)
-    #   - Set surface ID (if surface hit)
-    #   - Set particle boundary event (surface or lattice crossing, or lost)
-    #   - Return distance to boundary (surface or lattice)
-
-    d_boundary = geometry.inspect_geometry(particle_container, simulation, data)
-
-    # Particle is lost?
+    distance = geometry.inspect_geometry(particle_container, simulation, data)
     if particle["event"] == EVENT_LOST:
-        return
+        return 0.0
 
-    # ==================================================================================
-    # Get distances to other events
-    # ==================================================================================
+    return distance
 
-    # Distance to domain
+
+@njit
+def determine_next_events(particle_container, d_geometry, simulation, data):
+    """Determine next events based on their respective distances."""
+    settings = simulation["settings"]
+    particle = particle_container[0]
     speed = physics.particle_speed(particle_container, simulation, data)
+
+    # ==================================================================================
+    # Compute the distances
+    # ==================================================================================
 
     # Distance to time boundary
     d_time_boundary = speed * (settings["time_boundary"] - particle["t"])
@@ -388,60 +426,146 @@ def move_to_event(particle_container, simulation, data):
     # Distance to next collision
     d_collision = physics.collision_distance(particle_container, simulation, data)
 
-    # ==================================================================================
-    # Determine event(s)
-    # ==================================================================================
-    # TODO: Make a function to better maintain the repeating operation
-
-    distance = d_boundary
-
-    # Check distance to collision
-    if d_collision < distance - COINCIDENCE_TOLERANCE:
-        distance = d_collision
-        particle["event"] = EVENT_COLLISION
-        particle["surface_ID"] = -1
-    elif geometry.check_coincidence(d_collision, distance):
-        particle["event"] += EVENT_COLLISION
-
-    # Check distance to time census
-    if d_time_census < distance - COINCIDENCE_TOLERANCE:
-        distance = d_time_census
-        particle["event"] = EVENT_TIME_CENSUS
-        particle["surface_ID"] = -1
-    elif geometry.check_coincidence(d_time_census, distance):
-        particle["event"] += EVENT_TIME_CENSUS
-
-    # Check distance to time boundary (exclusive event)
-    if d_time_boundary < distance + COINCIDENCE_TOLERANCE:
-        distance = d_time_boundary
-        particle["event"] = EVENT_TIME_BOUNDARY
-        particle["surface_ID"] = -1
-
-    # ==================================================================================
-    # Move particle
-    # ==================================================================================
-
-    # Score tracklength tallies
-    if simulation["cycle_active"]:
-        cell = simulation["cells"][particle["cell_ID"]]
-        for i in range(cell["N_tracklength_tally"]):
-            tally_ID = mcdc_get.cell.tracklength_tally_IDs(i, cell, data)
-            tally = simulation["tallies"][tally_ID]
-            tally_module.score.tracklength(
-                particle_container, distance, tally, simulation, data
-            )
-
-    if settings["neutron_eigenvalue_mode"]:
-        tally_module.score.eigenvalue_tally(
-            particle_container, distance, simulation, data
+    # Maximum distance for condensed interactions
+    d_condensed = INF
+    if use_condensed_interactions(particle_container, settings):
+        d_condensed = physics.max_condensed_step_distance(
+            particle_container, simulation, data
         )
 
-    # Move particle
+    # ==================================================================================
+    # Select event distance and resolve coincident events
+    # ==================================================================================
+    #   Time boundary is exclusive and overrides all coincident events.
+    #   Otherwise, select at most one physical event, possibly with census.
+    #   Geometry crossing takes precedence over collision.
+    #   A condensed-step limit alone results in EVENT_NONE.
+
+    # Get minimum distance
+    distance = min(d_geometry, d_collision, d_time_census, d_time_boundary, d_condensed)
+
+    # To infinity and beyond, no event, particle is lost
+    if distance >= INF:
+        particle["event"] = EVENT_LOST
+        particle["surface_ID"] = -1
+        particle["alive"] = False
+        return 0.0
+
+    # Final time overrides all coincident events.
+    if geometry.check_coincidence(d_time_boundary, distance):
+        particle["event"] = EVENT_TIME_BOUNDARY
+        particle["surface_ID"] = -1
+        return d_time_boundary
+
+    # Geometry crossing
+    if geometry.check_coincidence(d_geometry, distance):
+        particle["event"] = EVENT_GEOMETRY_CROSSING
+    # Collision
+    elif geometry.check_coincidence(d_collision, distance):
+        particle["event"] = EVENT_COLLISION
+    else:
+        particle["event"] = EVENT_NONE
+
+    # Time census
+    if geometry.check_coincidence(d_time_census, distance):
+        particle["event"] |= EVENT_TIME_CENSUS
+
+    # Reset surface_ID if not geometry crossing
+    if not particle["event"] & EVENT_GEOMETRY_CROSSING:
+        particle["surface_ID"] = -1
+
+    return distance
+
+
+@njit
+def use_condensed_interactions(particle_container, settings):
+    """Return whether condensed interactions is enabled for the particle."""
+    particle = particle_container[0]
+    condensed_interactions = settings["condensed_interactions"]
+    return (
+        particle["particle_type"] == PARTICLE_PROTON
+        and condensed_interactions["proton"]
+    )
+
+
+@njit
+def move_particle(particle_container, distance, simulation, data):
+    """Score tracklength tallies and move particle by the selected distance."""
+    score_tracklength_tallies(particle_container, distance, simulation, data)
     particle_module.move(particle_container, distance, simulation, data)
 
 
 @njit
+def condensed_interactions(particle_container, distance, simulation, data):
+    """Condense interactions over the traveled distance and score their tallies."""
+    particle = particle_container[0]
+
+    incident_container = util.local_array(1, type_.particle)
+    incident_container[0] = particle
+
+    interaction_data_container = util.local_array(1, type_.interaction_data)
+    interaction_data_container[0]["energy_deposition"] = 0.0
+    interaction_data_container[0]["cell_ID"] = particle["cell_ID"]
+
+    # Preserve the state before condensed interactions for tally filters.
+    particle_module.copy(
+        interaction_data_container["incident_particle"], particle_container
+    )
+
+    physics.condensed_interactions(
+        particle_container, interaction_data_container, distance, simulation, data
+    )
+
+    # Score the condensed contribution at the step endpoint.
+    score_interaction_tallies(interaction_data_container, simulation, data)
+
+    # Deflection can turn the particle back into the incident region.
+    if particle["alive"] and particle["surface_ID"] >= 0:
+        if not geometry.surface_crossing_valid(
+            incident_container, particle_container, distance, simulation, data
+        ):
+            # Keep the geometry event so coincident lattice crossings and the
+            # outgoing cell are resolved even when this surface is not crossed.
+            particle["surface_ID"] = -1
+
+
+@njit
+def collision(particle_container, program, data):
+    """Perform a discrete collision and score its interaction contribution."""
+    simulation = util.access_simulation(program)
+    particle = particle_container[0]
+
+    interaction_data_container = util.local_array(1, type_.interaction_data)
+    interaction_data_container[0]["energy_deposition"] = 0.0
+    interaction_data_container[0]["cell_ID"] = particle["cell_ID"]
+
+    # Preserve the incident state before the discrete collision.
+    particle_module.copy(
+        interaction_data_container["incident_particle"], particle_container
+    )
+
+    physics.collision(particle_container, interaction_data_container, program, data)
+
+    score_interaction_tallies(interaction_data_container, simulation, data)
+
+
+@njit
+def geometry_crossing(particle_container, simulation, data):
+    particle = particle_container[0]
+
+    # Surface crossing
+    if particle["surface_ID"] >= 0:
+        surface_crossing(particle_container, simulation, data)
+
+    # Reset geometry IDs
+    if particle["alive"]:
+        particle["cell_ID"] = -1
+        particle["material_ID"] = -1
+
+
+@njit
 def surface_crossing(particle_container, simulation, data):
+    """Apply boundary condition and score surface crossing tallies"""
     particle = particle_container[0]
     crossed_surface_ID = particle["surface_ID"]
 
@@ -463,7 +587,54 @@ def surface_crossing(particle_container, simulation, data):
             particle_container, surface, tally, simulation, data
         )
 
-    # Flag to check new cell later
-    if particle["alive"]:
-        particle["cell_ID"] = -1
-        particle["material_ID"] = -1
+
+@njit
+def apply_techniques(particle_container, program, data):
+    """Apply variance reduction techniques."""
+    simulation = util.access_simulation(program)
+    particle = particle_container[0]
+
+    # Weight windows
+    if technique.get_weight_window_object(particle_container, program)["active"]:
+        technique.weight_windows(particle_container, program, data)
+        if not particle["alive"]:
+            return
+
+    # Global weight roulette
+    if simulation["technique"]["global_weight_roulette"]["active"]:
+        technique.global_weight_roulette(particle_container, simulation)
+
+
+@njit
+def score_tracklength_tallies(particle_container, distance, simulation, data):
+    """Score tracklength tallies using the distance and incident particle state."""
+    particle = particle_container[0]
+
+    if simulation["cycle_active"]:
+        cell = simulation["cells"][particle["cell_ID"]]
+        for i in range(cell["N_tracklength_tally"]):
+            tally_ID = mcdc_get.cell.tracklength_tally_IDs(i, cell, data)
+            tally = simulation["tallies"][tally_ID]
+            tally_module.score.tracklength(
+                particle_container, distance, tally, simulation, data
+            )
+
+    if simulation["settings"]["neutron_eigenvalue_mode"]:
+        tally_module.score.eigenvalue_tally(
+            particle_container, distance, simulation, data
+        )
+
+
+@njit
+def score_interaction_tallies(interaction_data_container, simulation, data):
+    """Score interaction contributions using the saved incident cell and state."""
+    interaction_data = interaction_data_container[0]
+
+    if simulation["cycle_active"]:
+        cell = simulation["cells"][interaction_data["cell_ID"]]
+        for i in range(cell["N_interaction_tally"]):
+            tally_ID = mcdc_get.cell.interaction_tally_IDs(i, cell, data)
+            tally = simulation["tallies"][tally_ID]
+            tally_module.score.interaction(
+                interaction_data_container, tally, simulation, data
+            )

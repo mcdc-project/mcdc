@@ -157,7 +157,7 @@ Attaching the same object instance to another simulation is outside the ownershi
 
 ``MCDCPolymorphic`` extends ``MCDCObject`` for categories with multiple runtime representations.
 Meshes, distributions, tallies, and neutron and electron reactions use this pattern.
-For example, ``Tally`` defines the shared tally category, while ``TallySurfaceCrossing``, ``TallyCollision``, and ``TallyTracklength`` provide estimator-specific representations.
+For example, ``Tally`` defines the shared tally category, while ``TallySurfaceCrossing``, ``TallyInteraction``, and ``TallyTracklength`` provide tally-type-specific representations distinguished by their scoring triggers during transport.
 
 Each concrete polymorphic class declares a ``sub_type`` code.
 During registration, an instance receives two positions:
@@ -224,6 +224,7 @@ This behavior has two purposes:
 
 Deduplication is based on Python object identity within one compilation, not on equal field values.
 Two separately constructed materials with identical cross sections remain two objects unless a class performs its own canonicalization.
+For example, nuclide compilation canonicalizes element references by chemical symbol, so all isotopes and temperatures of an element share one element object within the simulation.
 
 Simulation-local IDs
 --------------------
@@ -241,7 +242,7 @@ Registered objects receive identifiers that are meaningful only within the curre
 
 The packed child record also carries ``base_ID`` so transport can move between the subtype-specific and base representations.
 
-For example, transport can inspect a tally base record's ``sub_type`` and ``sub_ID`` and then select its estimator-specific record.
+For example, transport can inspect a tally base record's ``sub_type`` and ``sub_ID`` and then select the record for its tally type.
 These IDs replace Python object references in the runtime layer.
 
 Snapshot Lifecycle

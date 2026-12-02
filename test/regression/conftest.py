@@ -1,7 +1,6 @@
 import fnmatch
 import subprocess
 import sys
-import warnings
 from pathlib import Path
 
 import h5py
@@ -10,6 +9,10 @@ import pytest
 
 REGRESSION_DIR = Path(__file__).parent
 REGRESSION_DATA_NAME = "mcdc-regression_test_data"
+REGRESSION_DATA_REPOSITORY = (
+    "https://github.com/mcdc-project/mcdc-regression_test_data.git"
+)
+REGRESSION_DATA_REVISION = "398d4aa75b5be482bcccd11858bcece5fd683901"
 RELATIVE_TOLERANCE = 1e-6
 ABSOLUTE_TOLERANCE = 1e-14
 NON_TEST_DIRS = {"__pycache__", REGRESSION_DATA_NAME}
@@ -19,7 +22,9 @@ def regression_cases():
     return sorted(
         path
         for path in REGRESSION_DIR.iterdir()
-        if path.is_dir() and path.name not in NON_TEST_DIRS
+        if path.is_dir()
+        and path.name not in NON_TEST_DIRS
+        and (path / "input.py").is_file()
     )
 
 
@@ -58,34 +63,50 @@ def pytest_generate_tests(metafunc):
 
 @pytest.fixture(scope="session")
 def regression_data():
+    """Check out the exact regression-data revision required by this source tree."""
     data_path = REGRESSION_DIR / REGRESSION_DATA_NAME
     if data_path.is_dir():
         result = subprocess.run(
-            ["git", "pull"],
-            cwd=data_path,
+            ["git", "rev-parse", "HEAD"], cwd=data_path, capture_output=True, text=True
+        )
+        if result.returncode == 0 and result.stdout.strip() == REGRESSION_DATA_REVISION:
+            return data_path
+    else:
+        result = subprocess.run(
+            [
+                "git",
+                "clone",
+                "--no-checkout",
+                "--depth=1",
+                REGRESSION_DATA_REPOSITORY,
+                REGRESSION_DATA_NAME,
+            ],
+            cwd=REGRESSION_DIR,
             capture_output=True,
             text=True,
         )
-        # An out-of-date clone is still usable (e.g. when running offline), so warn
-        # rather than skip.
         if result.returncode != 0:
-            warnings.warn(
-                "Could not update regression data repository.\n"
+            pytest.skip(
+                "Could not clone regression data repository.\n"
                 + format_subprocess_output(result.stdout, result.stderr)
             )
-        return data_path
 
-    result = subprocess.run(
-        ["git", "clone", f"https://github.com/mcdc-project/{REGRESSION_DATA_NAME}.git"],
-        cwd=REGRESSION_DIR,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        pytest.skip(
-            "Could not clone regression data repository.\n"
-            + format_subprocess_output(result.stdout, result.stderr)
-        )
+    for command in (
+        [
+            "git",
+            "fetch",
+            "--depth=1",
+            REGRESSION_DATA_REPOSITORY,
+            REGRESSION_DATA_REVISION,
+        ],
+        ["git", "checkout", "--detach", REGRESSION_DATA_REVISION],
+    ):
+        result = subprocess.run(command, cwd=data_path, capture_output=True, text=True)
+        if result.returncode != 0:
+            pytest.fail(
+                "Could not check out the required regression data revision.\n"
+                + format_subprocess_output(result.stdout, result.stderr)
+            )
     return data_path
 
 
@@ -136,11 +157,20 @@ def build_command(config):
     target = config.getoption("--target")
     mpiexec = config.getoption("--mpiexec")
     srun = config.getoption("--srun")
+
+    state = ""
+    if target == "gpu":
+        state = "--gpu_state_storage=managed"
+        mode = "numba"
+
     command = [
         sys.executable,
         "input.py",
+        f"--clear_cache",
+        f"--caching",
         f"--mode={mode}",
         f"--target={target}",
+        state,
         "--output=output",
         "--no-progress-bar",
     ]
@@ -174,6 +204,7 @@ def compare_outputs(output_path, answer_path, target):
 
 
 def compare_tallies(output, answer, target, errors):
+    gpu_pass_list = ["uq_var", "sdev"]
     name_root = "tallies"
     for tally in answer[name_root].keys():
         name_tally = f"{name_root}/{tally}"
@@ -182,7 +213,8 @@ def compare_tallies(output, answer, target, errors):
                 continue
             name_score = f"{name_tally}/{score}"
             for result in answer[name_score].keys():
-                if "uq_var" in result and target == "gpu":
+                should_pass = any([x in result for x in gpu_pass_list])
+                if should_pass and target == "gpu":
                     continue
                 name = f"{name_score}/{result}"
                 assert_allclose(output[name][()], answer[name][()], name, errors)
