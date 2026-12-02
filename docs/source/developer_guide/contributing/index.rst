@@ -16,12 +16,12 @@ For software architecture and documentation practices, see the :doc:`../index`.
 
 For implementation guidance specific to compiled transport functions, see :doc:`../extending/writing_numba_compatible_transport_code`.
 
-Contributions target the ``dev`` branch.
+Base feature branches on ``dev`` and stable fixes on ``patch``.
 Prepare a development checkout with the following steps:
 
 #. Fork ``mcdc-project/mcdc`` to your GitHub account.
 #. ``git clone git@github.com:<YOUR_GITHUB>/mcdc.git``
-#. ``git switch dev``
+#. ``git switch dev`` (or ``git switch patch`` for a stable fix)
 #. Create and activate a Python 3.14 environment for contributor tooling.
 #. ``python -m pip install -e ".[dev]"``
 
