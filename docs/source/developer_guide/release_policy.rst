@@ -134,6 +134,7 @@ Return to Development
 
 #. Merge the published ``upstream/main`` back into both ``upstream/dev`` and ``upstream/patch``.
    Resolve conflicts on each receiving branch and preserve any work added since the release was cut.
-#. Prepare ``upstream/dev`` and ``upstream/patch`` for their next releases.
+   On each branch, open ``## [Unreleased]`` at the top of ``CHANGELOG.md`` and link it to that branch on GitHub.
+   Keep pending entries under ``Added``, ``Changed``, ``Deprecated``, ``Removed``, ``Fixed``, and ``Security`` in that order, leaving unused headings empty.
 #. Delete the merged preparation branch in your fork.
    Optionally delete ``upstream/release`` once the release is complete.
