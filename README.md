@@ -35,6 +35,9 @@ pip install mcdc
 
 For development installation and additional options, see the [Installation Guide](https://mcdc.readthedocs.io/en/dev/user_guide/getting_started/installation.html).
 
+Official transport data are provided in the [MC/DC Data Library](https://doi.org/10.5281/zenodo.24672291).
+The data are prepared using the [MC/DC data library generators](tools/data_library_generator/).
+
 ## Documentation
 
 Complete documentation is available on [Read the Docs](https://mcdc.readthedocs.io/), including:

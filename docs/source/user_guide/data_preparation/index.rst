@@ -4,7 +4,9 @@
 Data Preparation
 ================
 
-The generators in ``tools/data_library_generator/`` convert source libraries into the :doc:`MC/DC data format <../../reference/data_format/index>`.
+Official transport data are provided in the `MC/DC Data Library <https://doi.org/10.5281/zenodo.24672291>`_.
+The data are prepared using the generators in ``tools/data_library_generator/``, which convert source libraries into the :doc:`MC/DC data format <../../reference/data_format/index>`.
+
 Each projectile guide describes its source libraries, requirements, commands, and conversion rules.
 The :doc:`format conventions <../../reference/data_format/conventions>` and :doc:`YAML illustrations <../../reference/data_format/illustrations>` describe the shared output structure.
 
