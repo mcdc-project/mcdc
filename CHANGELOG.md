@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as a guide.
 
+## [Unreleased]
+
+### Changed
+
+- Validate batch-count requirements when a simulation runs rather than when it compiles, from [@braxtoncuneo]
+
+### Fixed
+
+- Fix all-zero tallies from GPU runs with `separate` state storage (the default), from [@braxtoncuneo]
+- Fix GPU builds failing to compile because proton capture was passed the simulation instead of the program, from [@braxtoncuneo]
+- Apply weight windows and weight roulette to GPU particles before their first step, as on CPU, from [@braxtoncuneo]
+- Allocate exact byte sizes for GPU simulation state, from [@braxtoncuneo]
+
+
 ## [0.16.0] - 2026-12-01
 
 Given the scope of this release, the entries below summarize the main changes for convenience. See the [original changelog at `f98bf087`](https://github.com/mcdc-project/mcdc/blob/f98bf0877e21057d82b58262399ef9f3a16d4772/CHANGELOG.md#unreleased) for the detailed entries.
@@ -32,7 +46,6 @@ Given the scope of this release, the entries below summarize the main changes fo
 - **GPU kernel caching.** Disabled caching for the GPU `source_loop` and `bank_active_particle` functions, from [@braxtoncuneo]
 
 ### Fixed
-
 - **Data and tracking.** Corrected delayed-neutron precursor group indexing, neutron ACE interpolation defaults, and sampling at the first point of tabulated distributions. Fixed element-density mix-ups such as counting chromium as carbon, loss of very low kinetic energies, and particles getting stuck on quadratic surfaces. Corrected proton stopping-power units, from [@hansenkyle], [@ilhamv], [@melekderman], and [@massimolarsen]
 - **Electron transport.** Corrected excessive large-angle scattering, ionization energy sampling, and energy units and elastic cross sections in electron data conversion. Restored the 1 MeV Lockwood regression case, from [@DouglasHouser], [@melekderman], [@massimolarsen], and [@ilhamv]
 - **Tally scoring.** Tallies now respect particle-type filters and use the incident state for interaction filters. Track-length tallies use the correct species’ cross sections, count short electron tracks, and score only inside the requested mesh and time window, from [@melekderman] and [@ilhamv]
