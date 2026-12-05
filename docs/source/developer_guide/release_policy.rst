@@ -43,28 +43,16 @@ Published versions and release notes are available from the `MC/DC releases page
 Release Branch Routes
 ---------------------
 
-MC/DC uses different integration routes for feature and patch releases because ``upstream/dev`` and ``upstream/main`` have different roles.
-The development branch integrates work for the next minor release, while the main branch identifies the current stable release line.
+The upstream repository keeps three long-lived branches and one temporary release branch:
 
-.. list-table:: Release workflow comparison
-   :header-rows: 1
-   :widths: 24 24 28 44
+- ``main`` holds the latest stable release.
+- ``dev`` collects features and improvements for the next minor release.
+- ``patch`` collects fixes for the next patch release and starts from ``main``.
+- ``release`` holds the candidate for the release in progress.
 
-   * - Workflow
-     - Release branch base
-     - Route to release
-     - Purpose
-   * - Feature (minor-release) workflow
-     - ``upstream/dev``
-     - Fork feature branch → ``upstream/dev`` → ``upstream/main``
-     - Includes the compatible features, improvements, and fixes accumulated for the next minor version.
-   * - Patch workflow
-     - ``upstream/main``
-     - Fork patch branch → ``upstream/patch/X.Y.Z`` → ``upstream/main``
-     - Releases selected fixes from the current stable line without including unreleased features already present on ``upstream/dev``.
-
-The upstream ``patch/X.Y.Z`` branch is temporary and specific to the intended patch version ``X.Y.Z``.
-See the :ref:`release_checklist` for branch preparation, validation, publication, and the return to development.
+Contributors target ``dev`` for features and ``patch`` for fixes to the stable version.
+If a fix was developed on ``dev``, transfer just the fix and its supporting changes to ``patch``.
+For a minor release, include any pending patch fixes intended for that version in ``dev`` before selecting the candidate.
 
 .. _release_checklist:
 
@@ -72,20 +60,18 @@ Release Checklist
 -----------------
 
 Use this checklist for every minor and patch release.
-Here, ``upstream`` refers to the canonical ``mcdc-project/mcdc`` repository and ``release_branch`` refers to the contributor's release-preparation branch in their fork for either workflow.
-Upstream integration branches are named explicitly as ``upstream/dev``, ``upstream/patch/X.Y.Z``, or ``upstream/main``.
+Here, ``upstream`` refers to the canonical ``mcdc-project/mcdc`` repository.
 
 Prepare the Release
 ^^^^^^^^^^^^^^^^^^^
 
 #. Confirm the intended version and scope against the release policy above.
-#. Select the appropriate :ref:`release_branch_routes`.
-   Create ``release_branch`` in your fork from ``upstream/dev`` for a minor release or the current stable commit on ``upstream/main`` for a patch release.
-   For a patch release, check whether ``patch/X.Y.Z`` already exists in ``upstream``.
-   If it does not exist, create it from the current stable commit on ``upstream/main``; otherwise, use the existing branch.
-   Prepare the selected fixes and necessary supporting changes on your fork's ``release_branch`` and target ``upstream/patch/X.Y.Z`` when opening the patch pull request.
-   If a fix was first developed on ``upstream/dev``, transfer only the fix and its necessary tests, documentation, and supporting changes onto ``release_branch``.
-   Do not merge ``upstream/dev`` into either patch branch.
+#. Select the commit to release from ``upstream/dev`` for a minor release or ``upstream/patch`` for a patch release.
+   Create ``upstream/release`` from ``upstream/main``, or fast-forward it to ``upstream/main`` if you kept it after the previous release.
+   Merge the selected commit into ``upstream/release``.
+   Once cut, ``release`` accepts only release preparation and fixes for this candidate.
+   Development and patch work can continue on their own branches.
+   Prepare the following updates on a fork branch based on ``upstream/release``.
 #. Review the ``Unreleased`` section of ``CHANGELOG.md``.
    Ensure every user-visible change is included under the correct heading, remove empty headings, and add contributor attribution where appropriate.
    For a patch release, place ``Fixed`` first and confirm that it is non-empty and clearly states the defect that justifies the release.
@@ -100,7 +86,7 @@ Prepare the Release
 #. Review the release diff for user-facing behavior.
    Confirm that each affected interface or workflow is reflected in the relevant documentation and examples.
    If existing users must change how they use MC/DC, include the necessary deprecation notice or migration guidance.
-#. If ``release_branch`` requires a newer Python version, add that version to the ``Python Compatibility Tests`` matrix in ``.github/workflows/python_compatibility.yml`` so it is tested during integration.
+#. If the release requires a newer Python version, add that version to the ``Python Compatibility Tests`` matrix in ``.github/workflows/python_compatibility.yml`` so it is tested during integration.
 #. Run targeted local checks for release-preparation changes that pull request CI does not cover.
 #. Run the applicable `MC/DC-VVP campaign <https://github.com/mcdc-project/mcdc-vvp>`_ with the release candidate and the corresponding MC/DC-VVP version.
    Process the completed suites and review their convergence, reference, and comparison results for unexpected behavior.
@@ -112,29 +98,33 @@ Integrate the Release
 
 Follow these steps for both minor and patch releases:
 
-#. Merge the completed ``release_branch`` through a reviewed pull request with passing checks into ``upstream/dev`` for a minor release or ``upstream/patch/X.Y.Z`` for a patch release.
-#. Manually run the ``Python Compatibility Tests`` workflow in the upstream repository (``dev`` or ``patch/X.Y.Z``).
-   Confirm that the unit and Python/Numba regression tests pass for every Python version in the workflow matrix on the final release candidate.
-   Resolve any failures and rerun the affected checks if the candidate changes.
-#. Open a pull request from the validated upstream branch (``dev`` or ``patch/X.Y.Z``) to ``upstream/main`` and merge it after review and passing checks.
+#. Merge the release-preparation changes into ``upstream/release`` through a reviewed pull request with passing checks.
+#. Manually run the ``Python Compatibility Tests`` workflow on ``upstream/release``.
+   Confirm that the unit and Python/Numba regression tests pass for every Python version in the workflow matrix.
+   If the candidate changes, rerun the affected checks.
+#. Open a pull request from ``upstream/release`` to ``upstream/main`` and merge it after review and passing checks.
 #. Use the resulting ``upstream/main`` commit as the release base.
 
 Publish from Main
 ^^^^^^^^^^^^^^^^^
 
-#. Create the ``v``-prefixed tag and GitHub Release from the validated release commit using the following settings:
+#. On the publication day (UTC), manually run `Check citation metadata <https://github.com/mcdc-project/mcdc/actions/workflows/check_citation.yml>`_ on ``main`` with the planned tag (``vX.Y.Z``).
+   Confirm that the check passes for the commit you are about to tag.
+   If the publication date or commit changes, update the metadata as needed and run the check again.
+#. Create the tag and GitHub Release using the following settings:
 
    * **Target:** select ``main``.
    * **Release title:** use the tag exactly, including the ``v`` prefix.
    * **Previous tag:** select the previous published version, then click **Generate release notes**.
    * **Release notes:** place a brief release summary first, followed by a ``## Changelog`` section containing the associated entry from ``CHANGELOG.md``, then the generated release notes.
    * **Release label:** select **Latest**.
+   * **Discussion:** check **Create a discussion for this release**.
    * **Finish:** click **Publish release** when creating the release, or **Update release** when editing an existing release.
 
 #. Replace the assets attached to the mutable `VVP results release <https://github.com/mcdc-project/mcdc/releases/tag/vvp-dev>`_ with the contents of the prepared MC/DC-VVP ``release/`` directory.
    Update its release notes to identify the MC/DC and MC/DC-VVP versions used for the published campaign.
 #. Confirm that every VVP figure and animation referenced by the documentation is available from the ``vvp-dev`` release and renders on its case page.
-#. Confirm that the automatically triggered `Publish Python Package to PyPI <https://github.com/mcdc-project/mcdc/actions/workflows/publish-pypi.yml>`_ and `Check citation metadata <https://github.com/mcdc-project/mcdc/actions/workflows/check_citation.yml>`_ workflows complete successfully, and that the release is available from the `stable Read the Docs site <https://mcdc.readthedocs.io/en/stable/>`_.
+#. Confirm that the `Publish Python Package to PyPI <https://github.com/mcdc-project/mcdc/actions/workflows/publish-pypi.yml>`_ workflow succeeds and that the release is available from the `stable Read the Docs site <https://mcdc.readthedocs.io/en/stable/>`_.
 #. Verify the Zenodo archive's version, date, authors, license, and DOI.
    Submit the record to the CARRE community (``carre``) through Zenodo and confirm inclusion; CFF does not configure community submission.
 #. Smoke-test the published PyPI package in a clean environment with ``python -m pip install "mcdc==X.Y.Z"``, then run a minimal MC/DC simulation.
@@ -142,9 +132,9 @@ Publish from Main
 Return to Development
 ^^^^^^^^^^^^^^^^^^^^^
 
-#. Merge ``upstream/main`` back into ``upstream/dev`` after the release is published and verified.
-   If a patch release causes merge conflicts, resolve them locally with ``dev`` checked out and push only ``dev`` so that ``main`` remains unchanged.
-#. For a patch release, confirm that the back-merge retains the patch while preserving the unreleased feature work already on ``upstream/dev``.
-#. Prepare ``upstream/dev`` for the next development cycle and confirm its required checks pass.
-#. Remove the merged ``release_branch`` from your fork when it is no longer needed.
-#. For a patch release, also delete ``upstream/patch/X.Y.Z`` after publication, verification, and the back-merge into ``dev`` are complete.
+#. Merge the published ``upstream/main`` back into both ``upstream/dev`` and ``upstream/patch``.
+   Resolve conflicts on each receiving branch and preserve any work added since the release was cut.
+   On each branch, open ``## [Unreleased]`` at the top of ``CHANGELOG.md`` and link it to that branch on GitHub.
+   Keep pending entries under ``Added``, ``Changed``, ``Deprecated``, ``Removed``, ``Fixed``, and ``Security`` in that order, leaving unused headings empty.
+#. Delete the merged preparation branch in your fork.
+   Optionally delete ``upstream/release`` once the release is complete.

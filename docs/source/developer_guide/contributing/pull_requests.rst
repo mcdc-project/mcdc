@@ -5,7 +5,8 @@ Pull Requests
 =============
 
 MC/DC uses a fork-based contribution workflow.
-Open pull requests from your fork against the ``dev`` branch of ``mcdc-project/mcdc``.
+Open feature pull requests against ``dev`` and fixes for the current stable version against ``patch`` in ``mcdc-project/mcdc``.
+During release preparation, target ``release`` for changes specific to the candidate (see :ref:`release_branch_routes`).
 
 Before opening a pull request, make sure:
 
