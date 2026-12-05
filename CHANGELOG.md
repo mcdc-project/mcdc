@@ -18,6 +18,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Security
 
+## [0.16.1] - 2026-12-05
+
+### Fixed
+
+- Fixed GPU transport compilation on AMD GPUs by replacing a binary search unsupported by Numba's HIP target, from [@braxtoncuneo]
+
+### Changed
+
+- MC/DC follows Harmonize's GPU platform selection, including `HARMONIZE_PLATFORM` when supported, from [@braxtoncuneo]
+- GPU regression tests default to `separate` state storage and accept `--gpu_state_storage` to test other modes. Four regression cases now run with the two batches required on GPUs, from [@braxtoncuneo]
+- Updated the contributor templates and release process, including a manual citation check before publication, from [@ilhamv]
+
 ## [0.16.0] - 2026-12-01
 
 Given the scope of this release, the entries below summarize the main changes for convenience. See the [original changelog at `f98bf087`](https://github.com/mcdc-project/mcdc/blob/f98bf0877e21057d82b58262399ef9f3a16d4772/CHANGELOG.md#unreleased) and the [GPU fixes at `bbe00e65`](https://github.com/mcdc-project/mcdc/blob/bbe00e65e47e0da5fb6d84ea15c2a6852fb93f42/CHANGELOG.md#unreleased) for the detailed entries.
@@ -230,6 +242,7 @@ The pre-refactor implementation remains available in the `cement` branch as a re
 - Multi-table distribution table selection sampling from [@melekderman]
 
 [Unreleased]: https://github.com/mcdc-project/mcdc/tree/dev
+[0.16.1]: https://github.com/mcdc-project/mcdc/releases/tag/v0.16.1
 [0.16.0]: https://github.com/mcdc-project/mcdc/releases/tag/v0.16.0
 [0.15.3]: https://github.com/mcdc-project/mcdc/releases/tag/v0.15.3
 [0.15.2]: https://github.com/mcdc-project/mcdc/releases/tag/v0.15.2

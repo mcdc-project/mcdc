@@ -65,7 +65,7 @@ GitHub uses labels to categorize issues; separate tags are not needed.
 
 - [ ] Apply relevant labels.
 - [ ] Add the issue to the appropriate GitHub Project.
-- [ ] Set Project fields, such as status, priority, and iteration.
+- [ ] Set Project fields Status and Category.
 - [ ] Assign an owner, if known.
 - [ ] Set a milestone, if applicable.
 - [ ] Link related PRs, parent issues, sub-issues, or dependencies.

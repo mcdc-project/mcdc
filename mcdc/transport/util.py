@@ -118,6 +118,23 @@ def find_bin_with_rules(value, grid, epsilon, go_lower):
 
 
 @njit
+def searchsorted_right(grid, value):
+    """
+    Return the index of the first element of `grid` greater than `value`, or
+    len(grid) if there is none: np.searchsorted(grid, value, side="right")
+    for a sorted `grid`.
+
+    NumPy's version does not compile for AMD GPUs (Numba's HIP target).
+    """
+    if len(grid) == 0 or grid[-1] <= value:
+        return len(grid)
+    # Ties go to the upper bin, so a value equal to grid[k] gives k + 1
+    tolerance = 0.0
+    go_lower = False
+    return find_bin_with_rules(value, grid, tolerance, go_lower) + 1
+
+
+@njit
 def find_bin(value, grid):
     tolerance = 0.0
     go_lower = True

@@ -16,12 +16,12 @@ For software architecture and documentation practices, see the :doc:`../index`.
 
 For implementation guidance specific to compiled transport functions, see :doc:`../extending/writing_numba_compatible_transport_code`.
 
-Contributions target the ``dev`` branch.
+Base feature branches on ``dev`` and stable fixes on ``patch``.
 Prepare a development checkout with the following steps:
 
 #. Fork ``mcdc-project/mcdc`` to your GitHub account.
 #. ``git clone git@github.com:<YOUR_GITHUB>/mcdc.git``
-#. ``git switch dev``
+#. ``git switch dev`` (or ``git switch patch`` for a stable fix)
 #. Create and activate a Python 3.14 environment for contributor tooling.
 #. ``python -m pip install -e ".[dev]"``
 
@@ -185,6 +185,7 @@ The following options control test selection and execution:
 * Skip a specific test (with wildcard ``*`` support): ``--skip=<test_name>``
 * Run in Numba mode: ``--mode=numba``
 * Run against the GPU target: ``--target=gpu``
+* Select GPU state storage: ``--gpu_state_storage=separate`` (default), ``managed``, or ``united``
 * Run in multiple MPI ranks (currently support ``mpiexec`` and ``srun``): ``--mpiexec=<number of ranks>``
 * Run with Slurm ``srun`` instead of ``mpiexec``: ``--srun=<number of ranks>``
 
