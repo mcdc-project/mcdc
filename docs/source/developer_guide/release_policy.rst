@@ -102,15 +102,17 @@ Follow these steps for both minor and patch releases:
 #. Manually run the ``Python Compatibility Tests`` workflow on ``upstream/release``.
    Confirm that the unit and Python/Numba regression tests pass for every Python version in the workflow matrix.
    If the candidate changes, rerun the affected checks.
-#. Open a pull request from ``upstream/release`` to ``upstream/main`` and merge it after review and passing checks.
+#. On the publication day (UTC), manually run `Check citation metadata <https://github.com/mcdc-project/mcdc/actions/workflows/check_citation.yml>`_ on ``release`` with the planned tag (``vX.Y.Z``).
+   Confirm that the check passes for the final release candidate.
+#. Open a pull request from ``upstream/release`` to ``upstream/main``.
+   Merge it after review and passing required PR checks.
 #. Use the resulting ``upstream/main`` commit as the release base.
 
 Publish from Main
 ^^^^^^^^^^^^^^^^^
 
-#. On the publication day (UTC), manually run `Check citation metadata <https://github.com/mcdc-project/mcdc/actions/workflows/check_citation.yml>`_ on ``main`` with the planned tag (``vX.Y.Z``).
-   Confirm that the check passes for the commit you are about to tag.
-   If the publication date or commit changes, update the metadata as needed and run the check again.
+If the UTC publication date or the checked metadata changes after the merge, update ``CITATION.cff`` and ``CHANGELOG.md`` as needed and repeat the citation check on ``release`` before merging the correction and tagging ``main``.
+
 #. Create the tag and GitHub Release using the following settings:
 
    * **Target:** select ``main``.
