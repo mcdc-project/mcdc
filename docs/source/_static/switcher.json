@@ -5,10 +5,15 @@
     "url": "https://mcdc.readthedocs.io/en/dev/"
   },
   {
-    "name": "0.16.0 (stable)",
+    "name": "0.16.1 (stable)",
     "version": "stable",
     "url": "https://mcdc.readthedocs.io/en/stable/",
     "preferred": true
+  },
+  {
+    "name": "0.16.0",
+    "version": "v0.16.0",
+    "url": "https://mcdc.readthedocs.io/en/v0.16.0/"
   },
   {
     "name": "0.15.3",
