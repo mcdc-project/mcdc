@@ -185,6 +185,7 @@ The following options control test selection and execution:
 * Skip a specific test (with wildcard ``*`` support): ``--skip=<test_name>``
 * Run in Numba mode: ``--mode=numba``
 * Run against the GPU target: ``--target=gpu``
+* Select GPU state storage: ``--gpu_state_storage=separate`` (default), ``managed``, or ``united``
 * Run in multiple MPI ranks (currently support ``mpiexec`` and ``srun``): ``--mpiexec=<number of ranks>``
 * Run with Slurm ``srun`` instead of ``mpiexec``: ``--srun=<number of ranks>``
 

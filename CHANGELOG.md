@@ -4,25 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as a guide.
 
-## [Unreleased]
-
-### Added
-
-### Changed
-
-- Target the GPU platform that Harmonize selected (honoring `HARMONIZE_PLATFORM`), falling back to MC/DC's own detection when Harmonize is unavailable, from [@braxtoncuneo]
-- Default the GPU regression harness to `separate` state storage, matching MC/DC's default, from [@braxtoncuneo]
-- Run the kobayashi3-TD, kornreich, lockwood, and multiparticle_weight_windows regression cases with two batches, as GPU runs require, and regenerate their answers, from [@braxtoncuneo]
-
-### Deprecated
-
-### Removed
+## [0.16.1] - 2026-12-05
 
 ### Fixed
 
-- Replace `np.searchsorted` in GPU transport code with a portable binary search, so MC/DC's GPU code compiles for AMD GPUs (Numba's HIP target), from [@braxtoncuneo]
+- Fixed GPU transport compilation on AMD GPUs by replacing a binary search unsupported by Numba's HIP target, from [@braxtoncuneo]
 
-### Security
+### Changed
+
+- MC/DC follows Harmonize's GPU platform selection, including `HARMONIZE_PLATFORM` when supported, from [@braxtoncuneo]
+- GPU regression tests default to `separate` state storage and accept `--gpu_state_storage` to test other modes. Four regression cases now run with the two batches required on GPUs, from [@braxtoncuneo]
+- Updated the contributor templates and release process, including a manual citation check before publication, from [@ilhamv]
 
 ## [0.16.0] - 2026-12-01
 
@@ -235,7 +227,7 @@ The pre-refactor implementation remains available in the `cement` branch as a re
 
 - Multi-table distribution table selection sampling from [@melekderman]
 
-[Unreleased]: https://github.com/mcdc-project/mcdc/tree/patch
+[0.16.1]: https://github.com/mcdc-project/mcdc/releases/tag/v0.16.1
 [0.16.0]: https://github.com/mcdc-project/mcdc/releases/tag/v0.16.0
 [0.15.3]: https://github.com/mcdc-project/mcdc/releases/tag/v0.15.3
 [0.15.2]: https://github.com/mcdc-project/mcdc/releases/tag/v0.15.2
