@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Changed
 
+- Default the GPU regression harness to `separate` state storage, matching MC/DC's default, from [@braxtoncuneo]
+- Run the kobayashi3-TD, kornreich, lockwood, and multiparticle_weight_windows regression cases with two batches, as GPU runs require, and regenerate their answers, from [@braxtoncuneo]
+
 ### Deprecated
 
 ### Removed
