@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Changed
 
+- Target the GPU platform that Harmonize selected (honoring `HARMONIZE_PLATFORM`), falling back to MC/DC's own detection when Harmonize is unavailable, from [@braxtoncuneo]
 - Default the GPU regression harness to `separate` state storage, matching MC/DC's default, from [@braxtoncuneo]
 - Run the kobayashi3-TD, kornreich, lockwood, and multiparticle_weight_windows regression cases with two batches, as GPU runs require, and regenerate their answers, from [@braxtoncuneo]
 
@@ -18,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Removed
 
 ### Fixed
+
+- Replace `np.searchsorted` in GPU transport code with a portable binary search, so MC/DC's GPU code compiles for AMD GPUs (Numba's HIP target), from [@braxtoncuneo]
 
 ### Security
 
