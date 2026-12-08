@@ -139,3 +139,28 @@ def test_active_cycle_override_updates_total_cycles(monkeypatch):
     assert override_settings(simulation)
     assert simulation.settings.N_active == 25
     assert simulation.settings.N_cycle == 30
+
+
+def _source_loop_cache_type(*flags):
+    check = """
+import mcdc
+import mcdc.transport.simulation as simulation
+
+print(type(simulation.source_loop._cache).__name__)
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", check, "--mode=numba", *flags],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.strip().splitlines()[-1]
+
+
+def test_caching_flag_enables_numba_cache_for_source_loop():
+    assert _source_loop_cache_type("--caching") == "FunctionCache"
+
+
+def test_source_loop_is_not_cached_by_default():
+    assert _source_loop_cache_type() == "NullCache"
+    assert _source_loop_cache_type("--caching", "--no_caching") == "NullCache"
