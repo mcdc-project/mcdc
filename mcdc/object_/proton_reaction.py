@@ -25,6 +25,7 @@ from mcdc.object_.hdf5_reader import (
     read_data,
     read_distribution,
     read_reference_frame,
+    read_nbody_parameters,
     text,
 )
 from mcdc.object_.base import MCDCPolymorphic
@@ -513,6 +514,7 @@ def set_energy_distribution(h5_group):
             float(h5_group["total_mass_ratio"][()]),
             value,
             pdf,
+            **read_nbody_parameters(h5_group),
         )
 
     else:
