@@ -32,7 +32,7 @@ from mcdc.constant import (
 )
 from mcdc.transport.data import evaluate_data_clamped
 from mcdc.transport.distribution import (
-    sample_correlated_distribution_with_scale,
+    sample_correlated_distribution,
     sample_distribution,
     sample_distribution_with_scale,
     sample_isotropic_direction,
@@ -666,14 +666,8 @@ def sample_inelastic_scattering(
                 E, spectrum, particle_container_new, simulation, data
             )
         else:
-            E_new, mu = sample_correlated_distribution_with_scale(
-                E,
-                spectrum,
-                particle_container_new,
-                simulation,
-                data,
-                nuclide["atomic_weight_ratio"],
-                reaction["q_value"],
+            E_new, mu = sample_correlated_distribution(
+                E, spectrum, particle_container_new, simulation, data
             )
 
         # ==============================================================================
@@ -825,14 +819,8 @@ def sample_fission(
                     data,
                 )
             else:
-                E_new, mu = sample_correlated_distribution_with_scale(
-                    E,
-                    spectrum,
-                    particle_container_new,
-                    simulation,
-                    data,
-                    nuclide["atomic_weight_ratio"],
-                    reaction["q_value"],
+                E_new, mu = sample_correlated_distribution(
+                    E, spectrum, particle_container_new, simulation, data
                 )
 
             # Frame transformation
