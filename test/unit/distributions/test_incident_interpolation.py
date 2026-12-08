@@ -11,7 +11,7 @@ from mcdc.object_.distribution import DistributionMultiTable
 from mcdc.object_.hdf5_reader import read_distribution
 from mcdc.transport.distribution import (
     _sample_multi_table,
-    sample_correlated_distribution_with_scale,
+    sample_correlated_distribution,
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
@@ -129,9 +129,7 @@ def draw(
         table = simulation["multi_table_distributions"][distribution.sub_ID]
         return _sample_multi_table(energy, rng, table, simulation, data, True), None
     base = simulation["distributions"][distribution.ID]
-    return sample_correlated_distribution_with_scale(
-        energy, base, rng, simulation, data
-    )
+    return sample_correlated_distribution(energy, base, rng, simulation, data)
 
 
 @pytest.mark.parametrize("kind", [4, 44, 61])

@@ -414,6 +414,13 @@ def test_capture_q_value_is_already_ev(library, prepare_simulation):
     assert interaction[0]["energy_deposition"] == 2.0 * (5.0 + 2.0e6)
 
 
+def write_nbody(spectrum):
+    spectrum.attrs["type"] = "n-body"
+    spectrum["number-particles"], spectrum["total-mass-ratio"] = 3, 3.0
+    spectrum["value"], spectrum["pdf"] = [0.0, 1.0], [1.0, 1.0]
+    interpolation(spectrum, boundaries=(2,))
+
+
 @pytest.mark.parametrize("category", ["inelastic-scattering", "fission"])
 def test_nbody_reaction_energy_scale_and_com_transformation(
     library, prepare_simulation, category
@@ -434,10 +441,7 @@ def test_nbody_reaction_energy_scale_and_com_transformation(
             spectrum = group.create_group("energy-distribution")
         group["reference-frame"][()] = "COM"
         group["Q-value"][()] = -2.0
-        spectrum.attrs["type"] = "n-body"
-        spectrum["number-particles"], spectrum["total-mass-ratio"] = 3, 3.0
-        spectrum["value"], spectrum["pdf"] = [0.0, 1.0], [1.0, 1.0]
-        interpolation(spectrum, boundaries=(2,))
+        write_nbody(spectrum)
     container, data = prepare_library(prepare_simulation)
     simulation = container[0]
     nuclide = simulation["nuclides"][0]
@@ -480,6 +484,54 @@ def test_nbody_reaction_energy_scale_and_com_transformation(
     # Identical random streams sample identical normalized energy and COM angle.
     assert fractions[0] == pytest.approx(fractions[1])
     assert cosines[0] == pytest.approx(cosines[1])
+
+
+def test_nbody_projectile_mass_and_secondary_mixture(library, prepare_simulation):
+    from shutil import copyfile
+
+    from mcdc.constant import NEUTRON_MASS, PROTON_MASS
+
+    neutron_file = library / "neutron-H2-293.6K.h5"
+    proton_file = library / "proton-H2.h5"
+    copyfile(neutron_file, proton_file)
+    with h5py.File(neutron_file, "a") as file:
+        group = basic_reaction(file["reactions"], "inelastic", "inelastic-scattering")
+        group["reference-frame"][()] = "COM"
+        group["Q-value"][()] = -2.0
+        group["multiplicity"] = 1
+        write_nbody(group.create_group("energy-distribution"))
+
+    with h5py.File(proton_file, "a") as file:
+        file["atomic-weight-ratio"][()] = 2.1
+        file["radiation-length"] = 1.0
+        group = basic_reaction(file["reactions"], "capture", "capture")
+        group.attrs["ENDF-MT"] = 102
+        group["Q-value"][()] = 3.0
+        product = group["cross-products"].create_group("0")
+        product["particle"], product["reference-frame"] = "neutron", "COM"
+        product["decay-rate"] = np.inf
+        constant(product.create_group("yield"), 1.0)
+        mixture = product.create_group("angle-energy-distribution")
+        mixture.attrs["type"] = "mixture"
+        component = mixture.create_group("components/0")
+        constant(component.create_group("probability"), 1.0)
+        write_nbody(component.create_group("distribution"))
+
+    def configure(simulation):
+        simulation.settings.proton_transport.active = True
+        simulation.settings.condensed_interactions.proton = False
+
+    with pytest.warns(RuntimeWarning, match="conflicting atomic-weight-ratio"):
+        container, _ = prepare_simulation(
+            cells=[mcdc.Cell(fill=mcdc.Material(number_density={"H2": 0.02}))],
+            sources=[mcdc.Source(energy=5.0)],
+            configure=configure,
+        )
+    records = container[0]["nbody_distributions"]
+    ratios = {record["q_value"]: record["atomic_weight_ratio"] for record in records}
+    assert ratios == pytest.approx(
+        {-2.0: 1.9968, 3.0: 2.1 * NEUTRON_MASS / PROTON_MASS}
+    )
 
 
 @pytest.mark.parametrize("isotropic", [True, False])
