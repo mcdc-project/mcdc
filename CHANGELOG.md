@@ -8,10 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Added
 
-- Run the GPU regression tests on self-hosted NVIDIA runners (one runner per GPU) for pushes, manual runs, and same-repository pull requests, using the Harmonize release from PyPI (`harmonize-python`), with an install script and optional quiet hours for the runners in `.github/gpu-runner/`, from [@braxtoncuneo]
+- Added CUDA regression testing on self-hosted NVIDIA runners, from [@braxtoncuneo]
 
 ### Changed
 
+- CPU and CUDA regression workflows now cover pushes to `patch` and pull requests targeting it, from [@ilhamv]
 - Publish the Docker image only from mcdc-project/mcdc, so that pushes to forks no longer fail the publish job, from [@braxtoncuneo]
 
 ### Deprecated
@@ -244,7 +245,6 @@ The pre-refactor implementation remains available in the `cement` branch as a re
 ### Fixed
 
 - Multi-table distribution table selection sampling from [@melekderman]
-
 
 [Unreleased]: https://github.com/mcdc-project/mcdc/tree/patch
 [0.16.1]: https://github.com/mcdc-project/mcdc/releases/tag/v0.16.1
