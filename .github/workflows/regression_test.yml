@@ -9,9 +9,9 @@ name: Regression Tests
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, patch]
   pull_request:
-    branches: [main, dev]
+    branches: [main, dev, patch]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
