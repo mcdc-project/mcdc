@@ -8,7 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Added
 
+- Added CUDA regression testing on self-hosted NVIDIA runners, from [@braxtoncuneo]
+
 ### Changed
+
+- CPU and CUDA regression workflows now cover pushes to `patch` and pull requests targeting it, from [@ilhamv]
+- Publish the Docker image only from mcdc-project/mcdc, so that pushes to forks no longer fail the publish job, from [@braxtoncuneo]
 
 ### Deprecated
 
