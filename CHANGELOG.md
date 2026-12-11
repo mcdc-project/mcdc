@@ -21,6 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Fixed
 
+- `--caching` now lets CPU Numba runs reuse the compiled source loop across runs, from [@steps-re]
+
 ### Security
 
 ## [0.16.1] - 2026-12-05

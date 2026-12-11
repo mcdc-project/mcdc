@@ -2,6 +2,7 @@ from numba import njit, objmode, uint64
 
 ####
 
+import mcdc.config as config
 import mcdc.mcdc_get as mcdc_get
 import mcdc.numba_types as type_
 import mcdc.output as output_module
@@ -23,6 +24,8 @@ from mcdc.print_ import (
     print_progress_eigenvalue,
 )
 from mcdc.transport.source import source_particle
+
+caching = config.caching
 
 # ======================================================================================
 # Main simulations
@@ -177,7 +180,7 @@ def eigenvalue_simulation(simulation_container, data):
 # =============================================================================
 
 
-@njit
+@njit(cache=caching)
 def source_loop(seed, simulation, data):
     """
     For GPU support, update source_loop in mcdc/code_factory/gpu/transport/simulation.py.
