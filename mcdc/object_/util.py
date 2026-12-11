@@ -97,6 +97,11 @@ def nuclide_identity_from_name(name):
     return int(match.group(2)), int(match.group(3) or 0)
 
 
+def is_element_symbol(name: str) -> bool:
+    """Return whether a string is a real element symbol."""
+    return name in _ELEMENT_SYMBOLS
+
+
 def is_nuclide_name(name: str) -> bool:
     """Return whether a name has a nuclide mass number and optional isomer index."""
     return _NUCLIDE_NAME_RE.fullmatch(name) is not None
