@@ -33,6 +33,7 @@ def test_ace_nbody_conversion_retains_fraction_units_and_parameters(
         ]
         for name in ("number-particles", "total-mass-ratio", "value", "pdf"):
             assert "unit" not in group[name].attrs
+        group["atomic-weight-ratio"], group["Q-value"] = 12.0, 0.0
         result = read_distribution(group)
     assert result.number_particles == 3
     assert result.total_mass_ratio == 12.0

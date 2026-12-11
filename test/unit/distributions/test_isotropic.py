@@ -148,7 +148,9 @@ def test_reactions_require_consistent_angle_energy_sources(kind, joint, missing_
     """The absence marker must agree with the energy sampler's output quantities."""
     angular = DistributionNone() if missing_angle else DistributionIsotropic()
     spectrum = (
-        DistributionNBody(3, 12.0, [0, 1], [1, 1])
+        DistributionNBody(
+            3, 12.0, [0, 1], [1, 1], atomic_weight_ratio=12.0, q_value=0.0
+        )
         if joint
         else DistributionLevelScattering(0.0, 0.5)
     )

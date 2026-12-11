@@ -28,7 +28,7 @@ def test_kalbach_uses_flattened_outgoing_length(
     container, data = prepare_simulation(objects=[distribution])
     record = container[0]["kalbach_mann_distributions"][distribution.sub_ID]
     state = mock_rng_sequence(0.3, 0.1, 0.7, 0.5)
-    sampled, cosine = sample_kalbach_mann(energy, state, record, data)
+    sampled, cosine = sample_kalbach_mann(energy, state, record, data, container[0])
     fraction = (energy - 1) / 2
     assert sampled == pytest.approx((1 + fraction) * 1.2)
     assert cosine == pytest.approx(0.0)

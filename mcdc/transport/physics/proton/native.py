@@ -21,7 +21,6 @@ from mcdc.constant import (
     THERMAL_THRESHOLD_FACTOR,
     LIGHT_SPEED,
     PROTON_MASS,
-    NEUTRON_MASS,
     PI,
     PI_HALF,
     PI_SQRT,
@@ -36,7 +35,7 @@ from mcdc.constant import (
 )
 from mcdc.transport.physics.cross_species_production import produce_cross_species
 from mcdc.transport.distribution import (
-    sample_correlated_distribution_with_scale,
+    sample_correlated_distribution,
     sample_distribution_with_scale,
     sample_distribution,
 )
@@ -535,14 +534,8 @@ def inelastic_scattering(
                 E, spectrum, particle_container_new, simulation, data
             )
         else:
-            E_new, mu = sample_correlated_distribution_with_scale(
-                E,
-                spectrum,
-                particle_container_new,
-                simulation,
-                data,
-                nuclide["atomic_weight_ratio"] * NEUTRON_MASS / PROTON_MASS,
-                reaction["q_value"],
+            E_new, mu = sample_correlated_distribution(
+                E, spectrum, particle_container_new, simulation, data
             )
 
         # ==============================================================================

@@ -92,13 +92,18 @@ def test_delayed_joint_cross_product(tmp_path):
         interpolation = distribution.create_group("interpolation")
         interpolation["laws"] = np.array(["linear"], dtype=h5py.string_dtype())
         interpolation["boundaries"] = [2]
+        group["atomic-weight-ratio"], group["Q-value"] = 4.0, -2.0
+    with h5py.File(tmp_path / "products.h5", "r") as group:
         (product,) = read_cross_products(group)
 
     assert product.reference_frame == REFERENCE_FRAME_COM
     assert product.delayed
     assert product.decay_constant == 0.25
     assert isinstance(product.mu, DistributionNone)
-    assert isinstance(product.energy_spectra[0], DistributionNBody)
+    spectrum = product.energy_spectra[0]
+    assert isinstance(spectrum, DistributionNBody)
+    assert spectrum.atomic_weight_ratio == 4.0
+    assert spectrum.q_value == -2.0
 
 
 @pytest.mark.parametrize("projectile", ["neutron", "photon"])
