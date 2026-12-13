@@ -196,7 +196,12 @@ def test_native_only_simulation_remains_hybrid(monkeypatch):
     assert simulation.settings.neutron_multigroup.hybrid
 
 
-def test_native_nuclide_data_loading_is_reported(monkeypatch, capsys):
+def test_native_nuclide_data_loading_is_reported(monkeypatch, capsys, tmp_path):
+    # Loaders are mocked, but the files must exist to pass the pre-load check
+    monkeypatch.setenv("MCDC_LIB", str(tmp_path))
+    (tmp_path / "neutron-H1-293.6K.h5").touch()
+    (tmp_path / "proton-H1.h5").touch()
+
     def compile_nuclide(nuclide, simulation):
         nuclide.fissionable = False
         nuclide.mass_number = 1
@@ -230,7 +235,10 @@ def test_native_nuclide_data_loading_is_reported(monkeypatch, capsys):
     assert simulation.runtime_data_loading == 2.5
 
 
-def test_native_element_data_loading_is_reported(monkeypatch, capsys):
+def test_native_element_data_loading_is_reported(monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("MCDC_LIB", str(tmp_path))
+    (tmp_path / "electron-H.h5").touch()
+
     def compile_element(element, simulation):
         element.atomic_number = 1
         return MCDCObject._compile_into_simulation(element, simulation)
@@ -248,7 +256,7 @@ def test_native_element_data_loading_is_reported(monkeypatch, capsys):
     assert "Loading electron data [1/1]: H.h5" in capsys.readouterr().out
 
 
-def test_native_photon_element_data_loading_is_reported(monkeypatch, capsys):
+def test_native_photon_element_data_loading_is_reported(monkeypatch, capsys, tmp_path):
     """The photon arm of element data loading, matching the electron case above.
 
     The per-particle cases in this file are hand-written rather than
@@ -257,6 +265,9 @@ def test_native_photon_element_data_loading_is_reported(monkeypatch, capsys):
     ``Annotated`` shape the Numba layer generator cannot pack -- with a clear
     message, rather than as confusing numbers in a physics test.
     """
+
+    monkeypatch.setenv("MCDC_LIB", str(tmp_path))
+    (tmp_path / "photon-H.h5").touch()
 
     def compile_element(element, simulation):
         element.atomic_number = 1
@@ -273,6 +284,110 @@ def test_native_photon_element_data_loading_is_reported(monkeypatch, capsys):
     simulation.compile()
 
     assert "Loading photon data [1/1]: photon-H.h5" in capsys.readouterr().out
+
+
+@pytest.fixture
+def data_library(monkeypatch, tmp_path):
+    """An empty MCDC_LIB whose files tests create, with data loaders mocked out."""
+    monkeypatch.setenv("MCDC_LIB", str(tmp_path))
+
+    def fake_proton_data(self, simulation):
+        self.radiation_length = 1.0  # Needed by the material mixture length
+
+    monkeypatch.setattr(Nuclide, "set_neutron_data", lambda self, simulation: None)
+    monkeypatch.setattr(Nuclide, "set_proton_data", fake_proton_data)
+    monkeypatch.setattr(Element, "set_photon_data", lambda self, simulation: None)
+    monkeypatch.setattr(Element, "set_electron_data", lambda self, simulation: None)
+    return tmp_path
+
+
+def compile_material(material, particle_type):
+    simulation = mcdc.Simulation()
+    simulation.set_model([mcdc.Cell(fill=material)])
+    simulation.set_sources([mcdc.Source(particle_type=particle_type, energy=1.0)])
+    simulation.compile()
+    return simulation
+
+
+@pytest.mark.parametrize("particle_type", ["neutron", "proton"])
+def test_unknown_element_name_is_rejected_for_nuclear_transport(
+    data_library, particle_type, capsys
+):
+    material = mcdc.Material(number_density={"not-a-material": 1e22})
+
+    with pytest.raises(SystemExit):
+        compile_material(material, particle_type)
+
+    assert "No natural isotopic abundance data" in capsys.readouterr().out
+
+
+def test_proton_transport_expands_elements_into_nuclides(data_library):
+    (data_library / "proton-Al27.h5").touch()
+    material = mcdc.Material(number_density={"Al": 0.06})
+
+    simulation = compile_material(material, "proton")
+
+    assert [nuclide.name for nuclide in simulation.nuclides] == ["Al27"]
+    assert material.nuclide_densities == pytest.approx([0.06])
+
+
+def test_missing_nuclide_files_are_reported_together(data_library, capsys):
+    material = mcdc.Material(number_density={"U235": 0.1, "H1": 0.2})
+
+    with pytest.raises(SystemExit):
+        compile_material(material, "neutron")
+
+    output = capsys.readouterr().out
+    assert "neutron-U235-293.6K.h5" in output
+    assert "neutron-H1-293.6K.h5" in output
+
+
+def test_missing_proton_file_names_both_accepted_layouts(data_library, capsys):
+    material = mcdc.Material(number_density={"Al27": 0.06})
+
+    with pytest.raises(SystemExit):
+        compile_material(material, "proton")
+
+    assert "proton-Al27.h5 or Al27-293.6K.h5" in capsys.readouterr().out
+
+
+def test_legacy_proton_file_satisfies_the_file_check(data_library):
+    (data_library / "Al27-293.6K.h5").touch()
+    material = mcdc.Material(number_density={"Al27": 0.06})
+
+    simulation = compile_material(material, "proton")
+
+    assert [nuclide.name for nuclide in simulation.nuclides] == ["Al27"]
+
+
+def test_unset_library_is_reported(data_library, monkeypatch, capsys):
+    monkeypatch.delenv("MCDC_LIB")
+    material = mcdc.Material(number_density={"H1": 0.1})
+
+    with pytest.raises(SystemExit):
+        compile_material(material, "neutron")
+
+    assert "MCDC_LIB must name the data-library directory" in capsys.readouterr().out
+
+
+def test_missing_custom_element_file_is_reported(data_library, capsys):
+    material = mcdc.Material(number_density={"Xq": 0.1})
+
+    with pytest.raises(SystemExit):
+        compile_material(material, "photon")
+
+    output = capsys.readouterr().out
+    assert "photon-Xq.h5" in output
+    assert "not a standard element symbol" in output
+
+
+def test_custom_element_with_a_data_file_compiles(data_library):
+    (data_library / "photon-Xq.h5").touch()
+    material = mcdc.Material(number_density={"Xq": 0.1})
+
+    simulation = compile_material(material, "photon")
+
+    assert [element.name for element in simulation.elements] == ["Xq"]
 
 
 def test_local_multigroup_grids_pack_hybrid(prepare_simulation):

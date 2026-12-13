@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Fixed
 
+- Fixed proton data bug, Simulation checks that data exists in MCDC_LIB at compilation time, from [@hansenkyle]
+
 ### Security
 
 ## [0.16.1] - 2026-12-05
