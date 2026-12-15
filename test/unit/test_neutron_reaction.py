@@ -483,7 +483,10 @@ def test_nbody_reaction_energy_scale_and_com_transformation(
 
 
 @pytest.mark.parametrize("isotropic", [True, False])
-def test_elastic_angular_representations(library, prepare_simulation, isotropic):
+@pytest.mark.parametrize("energy, stationary", [(10.0, False), (14.8e6, True)])
+def test_elastic_angular_representations(
+    library, prepare_simulation, isotropic, energy, stationary
+):
     from mcdc import numba_types
 
     with h5py.File(library / "neutron-H2-293.6K.h5", "a") as file:
@@ -498,7 +501,7 @@ def test_elastic_angular_representations(library, prepare_simulation, isotropic)
     container, data = prepare_library(prepare_simulation)
     simulation = container[0]
     particle = np.zeros(1, dtype=numba_types.particle)
-    particle[0]["E"], particle[0]["w"] = 10.0, 1.0
+    particle[0]["E"], particle[0]["w"] = energy, 1.0
     particle[0]["ux"], particle[0]["rng_seed"] = 1.0, 1234567
     interaction = np.zeros(1, dtype=numba_types.interaction_data)
     native.sample_elastic_scattering(
@@ -509,10 +512,19 @@ def test_elastic_angular_representations(library, prepare_simulation, isotropic)
         simulation,
         data,
     )
-    assert 0.0 < particle[0]["E"] <= 10.0
-    direction = [particle[0][axis] for axis in ("ux", "uy", "uz")]
+    outgoing = particle[0]["E"]
+    assert 0.0 < outgoing <= energy
+    direction = np.array([particle[0][axis] for axis in ("ux", "uy", "uz")])
     assert np.linalg.norm(direction) == pytest.approx(1.0)
-    assert interaction[0]["energy_deposition"] == pytest.approx(10.0 - particle[0]["E"])
+    assert interaction[0]["energy_deposition"] == pytest.approx(energy - outgoing)
+
+    # Above the thermal threshold, the stationary target takes the recoil momentum.
+    if stationary:
+        A = simulation["nuclides"][0]["atomic_weight_ratio"]
+        recoil = np.array([np.sqrt(energy), 0.0, 0.0]) - np.sqrt(outgoing) * direction
+        assert outgoing + np.dot(recoil, recoil) / A == pytest.approx(
+            energy, rel=1.0e-12
+        )
 
 
 def test_target_thermal_velocity_uses_temperature():
@@ -527,8 +539,8 @@ def test_target_thermal_velocity_uses_temperature():
     squares = []
     beta_squared = 2.0 * NEUTRON_MASS / (2.0 * LIGHT_SPEED**2 * BOLTZMANN_K * 0.1)
     for _ in range(1000):
-        v_cold = np.array(native.sample_nucleus_velocity(2.0, 0.1, cold))
-        v_hot = np.array(native.sample_nucleus_velocity(2.0, 1200.0, hot))
+        v_cold = np.array(native.sample_nucleus_velocity(2.0, 0.1, 0.0, cold))
+        v_hot = np.array(native.sample_nucleus_velocity(2.0, 1200.0, 0.0, hot))
         np.testing.assert_allclose(v_hot, v_cold * np.sqrt(12000.0), rtol=1.0e-12)
         squares.append(np.dot(v_cold, v_cold) * beta_squared)
     assert np.mean(squares) == pytest.approx(2.0, abs=0.15)
