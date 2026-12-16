@@ -202,7 +202,9 @@ def _neutron_inelastic_scattering_production_xs(particle_container, simulation, 
             ]
 
             xs = reaction_micro_xs(E, reaction, nuclide, data)
-            nu = inelastic_scattering["multiplicity"]
+            nu = neutron_inelastic_multiplicity(
+                E, inelastic_scattering, simulation, data
+            )
             total += nuclide_density * nu * xs
 
     return total
@@ -631,10 +633,13 @@ def sample_inelastic_scattering(
     q_value = reaction["q_value"]
     interaction_data["energy_deposition"] += (E + q_value) * particle["w"]
 
-    # Number of secondaries
-    N = inelastic_scattering["multiplicity"]
+    # Sample the fractional yield without consuming a random number for integer yields.
+    nu = neutron_inelastic_multiplicity(E, inelastic_scattering, simulation, data)
+    N = int(math.floor(nu))
+    if nu > N and rng.lcg(particle_container) < nu - N:
+        N += 1
 
-    # Set up secondary partice container
+    # Set up secondary particle container
     particle_container_new = util.local_array(1, type_.particle_data)
     particle_new = particle_container_new[0]
 
@@ -717,6 +722,12 @@ def sample_inelastic_scattering(
             particle["E"] = particle_new["E"]
         else:
             particle_bank_module.bank_active_particle(particle_container_new, program)
+
+
+@njit
+def neutron_inelastic_multiplicity(E, inelastic_scattering, simulation, data):
+    reaction_data = simulation["data"][inelastic_scattering["multiplicity_data_ID"]]
+    return evaluate_data_clamped(E, reaction_data, simulation, data)
 
 
 # ======================================================================================

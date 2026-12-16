@@ -158,7 +158,7 @@ class NeutronReactionInelasticScattering(NeutronReactionBase):
     label = "neutron_inelastic_scattering_reaction"
     sub_type = NEUTRON_REACTION_INELASTIC_SCATTERING
 
-    multiplicity: int
+    multiplicity_data: DataBase
     mu: DistributionBase
     spectrum: DistributionBase
 
@@ -169,13 +169,13 @@ class NeutronReactionInelasticScattering(NeutronReactionBase):
         xs_offset,
         reference_frame,
         q_value,
-        multiplicity,
+        multiplicity_data,
         mu,
         spectrum,
     ):
         super().__init__(MT, xs, xs_offset, reference_frame, q_value)
 
-        self.multiplicity = multiplicity
+        self.multiplicity_data = multiplicity_data
         self.mu = mu
         validate_angle_energy(mu, [spectrum], self.label, reference_frame)
         self.spectrum = spectrum
@@ -184,7 +184,18 @@ class NeutronReactionInelasticScattering(NeutronReactionBase):
     def from_h5_group(cls, h5_group, simulation):
         """Build an inelastic-scattering reaction from a library HDF5 group."""
         MT, xs, xs_offset, reference_frame, q_value = set_basic_properties(h5_group)
-        multiplicity = int(h5_group["multiplicity"][()])
+        field = h5_group["multiplicity"]
+        if "type" in field.attrs:
+            multiplicity_data = read_data(field)
+        else:
+            count = int(field[()])
+            if count > 100:
+                raise ValueError(
+                    f"{h5_group.file.filename}: MT {MT} has an unresolved ACE "
+                    f"multiplicity pointer ({count}). Please regenerate this neutron "
+                    "file with the mcdc-data 0.2.0 converter."
+                )
+            multiplicity_data = DataPolynomial(np.array([float(count)]))
 
         mu = set_angular_distribution(h5_group.get("angular-cosine-distribution"))
 
@@ -198,7 +209,7 @@ class NeutronReactionInelasticScattering(NeutronReactionBase):
                 xs_offset,
                 reference_frame,
                 q_value,
-                multiplicity,
+                multiplicity_data,
                 mu,
                 spectrum,
             ),
