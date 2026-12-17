@@ -8,7 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Added
 
+- Added CUDA regression testing on self-hosted NVIDIA runners, from [@braxtoncuneo]
+
 ### Changed
+
+- Continuous-energy neutron elastic scattering now uses classical kinematics throughout the collision. Time of flight still uses relativistic speeds. A GitHub issue will be opened to track the transition to fully relativistic collision kinematics, from [@ilhamv]
+- CPU and CUDA regression workflows now cover pushes to `patch` and pull requests targeting it, from [@ilhamv]
+- Publish the Docker image only from mcdc-project/mcdc, so that pushes to forks no longer fail the publish job, from [@braxtoncuneo]
 
 ### Deprecated
 
@@ -17,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Fixed
 
 - Fixed proton data bug, Simulation checks that data exists in MCDC_LIB at compilation time, from [@hansenkyle]
+- Corrected energy-dependent neutron multiplicities in ACE conversion, inelastic scattering, and neutron production rates, from [@ilhamv]
+- `--caching` now lets CPU Numba runs reuse the compiled source loop across runs, from [@steps-re]
 
 ### Security
 
@@ -243,7 +251,7 @@ The pre-refactor implementation remains available in the `cement` branch as a re
 
 - Multi-table distribution table selection sampling from [@melekderman]
 
-[Unreleased]: https://github.com/mcdc-project/mcdc/tree/dev
+[Unreleased]: https://github.com/mcdc-project/mcdc/tree/patch
 [0.16.1]: https://github.com/mcdc-project/mcdc/releases/tag/v0.16.1
 [0.16.0]: https://github.com/mcdc-project/mcdc/releases/tag/v0.16.0
 [0.15.3]: https://github.com/mcdc-project/mcdc/releases/tag/v0.15.3

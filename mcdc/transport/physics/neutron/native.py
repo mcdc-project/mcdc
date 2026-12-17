@@ -202,7 +202,9 @@ def _neutron_inelastic_scattering_production_xs(particle_container, simulation, 
             ]
 
             xs = reaction_micro_xs(E, reaction, nuclide, data)
-            nu = inelastic_scattering["multiplicity"]
+            nu = neutron_inelastic_multiplicity(
+                E, inelastic_scattering, simulation, data
+            )
             total += nuclide_density * nu * xs
 
     return total
@@ -481,6 +483,10 @@ def sample_elastic_scattering(
     interaction_data["energy_deposition"] += E * particle["w"]
     # Note: Q-value is zero in elastic scattering
 
+    # Use classical velocities for the COM transformation. The relativistic
+    # particle_speed is used for time of flight.
+    speed = LIGHT_SPEED * math.sqrt(2.0 * E / NEUTRON_MASS)
+
     # Sample nucleus thermal velocity
     A = nuclide["atomic_weight_ratio"]
     temperature = nuclide["temperature"]
@@ -489,14 +495,11 @@ def sample_elastic_scattering(
         Vy = 0.0
         Vz = 0.0
     else:
-        Vx, Vy, Vz = sample_nucleus_velocity(A, temperature, particle_container)
+        Vx, Vy, Vz = sample_nucleus_velocity(A, temperature, speed, particle_container)
 
     # =========================================================================
     # COM kinematics
     # =========================================================================
-
-    # Particle speed
-    speed = particle_speed(particle_container)
 
     # Neutron velocity - LAB
     vx = speed * ux
@@ -543,10 +546,11 @@ def sample_elastic_scattering(
     vz = vz + COM_z
 
     # Final energy - LAB
-    speed = math.sqrt(vx * vx + vy * vy + vz * vz)
-    particle["E"] = particle_energy_from_speed(speed)
+    speed_squared = vx * vx + vy * vy + vz * vz
+    particle["E"] = 0.5 * NEUTRON_MASS * speed_squared / LIGHT_SPEED**2
 
     # Final direction - LAB
+    speed = math.sqrt(speed_squared)
     particle["ux"] = vx / speed
     particle["uy"] = vy / speed
     particle["uz"] = vz / speed
@@ -556,12 +560,9 @@ def sample_elastic_scattering(
 
 
 @njit
-def sample_nucleus_velocity(A, temperature, particle_container):
+def sample_nucleus_velocity(A, temperature, speed, particle_container):
     """Sample a collision-weighted Maxwellian target velocity at the material temperature."""
     particle = particle_container[0]
-
-    # Particle speed
-    speed = particle_speed(particle_container)
 
     # Maxwellian parameter
     beta = math.sqrt(
@@ -632,10 +633,13 @@ def sample_inelastic_scattering(
     q_value = reaction["q_value"]
     interaction_data["energy_deposition"] += (E + q_value) * particle["w"]
 
-    # Number of secondaries
-    N = inelastic_scattering["multiplicity"]
+    # Sample the fractional yield without consuming a random number for integer yields.
+    nu = neutron_inelastic_multiplicity(E, inelastic_scattering, simulation, data)
+    N = int(math.floor(nu))
+    if nu > N and rng.lcg(particle_container) < nu - N:
+        N += 1
 
-    # Set up secondary partice container
+    # Set up secondary particle container
     particle_container_new = util.local_array(1, type_.particle_data)
     particle_new = particle_container_new[0]
 
@@ -718,6 +722,12 @@ def sample_inelastic_scattering(
             particle["E"] = particle_new["E"]
         else:
             particle_bank_module.bank_active_particle(particle_container_new, program)
+
+
+@njit
+def neutron_inelastic_multiplicity(E, inelastic_scattering, simulation, data):
+    reaction_data = simulation["data"][inelastic_scattering["multiplicity_data_ID"]]
+    return evaluate_data_clamped(E, reaction_data, simulation, data)
 
 
 # ======================================================================================

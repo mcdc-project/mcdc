@@ -371,7 +371,7 @@ def atomic_weight_library(tmp_path, monkeypatch):
     for name, ratio in AWR.items():
         with h5py.File(tmp_path / f"neutron-{name}-293.6K.h5", "w") as file:
             file.attrs["format"] = "mcdc-data"
-            file.attrs["format-version"] = "0.1.0"
+            file.attrs["format-version"] = "0.2.0"
             file["atomic-weight-ratio"] = ratio
     return tmp_path
 
@@ -414,7 +414,7 @@ def test_element_mass_uses_only_the_active_projectile_library(
     monkeypatch.setenv("MCDC_LIB", str(tmp_path))
     with h5py.File(tmp_path / f"{projectile}-Al.h5", "w") as file:
         file.attrs["format"] = "mcdc-data"
-        file.attrs["format-version"] = "0.1.0"
+        file.attrs["format-version"] = "0.2.0"
         file["atomic-weight-ratio"] = 26.7498
     simulation = mcdc.Simulation()
     getattr(simulation.settings, f"{projectile}_transport").active = True

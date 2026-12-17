@@ -690,7 +690,7 @@ neutron_fission_reaction = into_dtype([
 ])
 
 neutron_inelastic_scattering_reaction = into_dtype([
-    ('multiplicity', int64),
+    ('multiplicity_data_ID', int64),
     ('mu_ID', int64),
     ('spectrum_ID', int64),
     ('ID', int64),

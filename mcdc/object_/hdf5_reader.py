@@ -47,9 +47,9 @@ def check_format(file):
     """Reject files whose format identity or schema version is unsupported."""
     name = text(file.attrs.get("format", ""))
     version = text(file.attrs.get("format-version", ""))
-    if name != "mcdc-data" or version != "0.1.0":
+    if name != "mcdc-data" or version != "0.2.0":
         raise ValueError(
-            f"{file.filename}: expected mcdc-data 0.1.0, found {name!r} {version!r}"
+            f"{file.filename}: expected mcdc-data 0.2.0, found {name!r} {version!r}"
         )
 
 
