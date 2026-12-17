@@ -11,6 +11,7 @@ from numpy.typing import ArrayLike, NDArray
 from mcdc.constant import (
     BC_TYPE_BY_NAME,
     BC_TYPE_NAME_PAIRS,
+    COINCIDENCE_TOLERANCE,
     SURFACE_CYLINDER_X,
     SURFACE_CYLINDER_Y,
     SURFACE_CYLINDER_Z,
@@ -966,6 +967,39 @@ def _get_cone_half_angle(t_sq: float) -> float:
     """Convert a cone's squared tangent to its half-angle in degrees."""
 
     return math.degrees(math.atan(math.sqrt(t_sq)))
+
+
+_COINCIDENCE_COEFFICIENTS = ("A", "B", "C", "D", "E", "F", "G", "H", "I", "J")
+
+
+def _normalized_static_coefficients(surface: Surface) -> NDArray[float64] | None:
+    """Return a static quadric's coefficients scaled to a maximum magnitude of 1."""
+
+    if surface.moving or surface.quartic:
+        return None
+
+    coefficients = np.array(
+        [getattr(surface, name) for name in _COINCIDENCE_COEFFICIENTS],
+        dtype=float,
+    )
+    scale = np.max(np.abs(coefficients))
+    if scale == 0.0:
+        return None
+    return coefficients / scale
+
+
+def static_surfaces_coincident(surface_a: Surface, surface_b: Surface) -> bool:
+    """Return whether two static quadric surfaces describe the same geometry."""
+
+    coefficients_a = _normalized_static_coefficients(surface_a)
+    coefficients_b = _normalized_static_coefficients(surface_b)
+    if coefficients_a is None or coefficients_b is None:
+        return False
+
+    atol = COINCIDENCE_TOLERANCE
+    same = np.allclose(coefficients_a, coefficients_b, rtol=0.0, atol=atol)
+    opposite = np.allclose(coefficients_a, -coefficients_b, rtol=0.0, atol=atol)
+    return same or opposite
 
 
 def decode_BC_type(type_):
