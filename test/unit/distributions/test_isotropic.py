@@ -175,7 +175,9 @@ def test_reactions_require_consistent_angle_energy_sources(kind, joint, missing_
         if kind == "fission":
             return NeutronReactionFission(*basic, angular, spectrum)
         if kind == "neutron":
-            return NeutronReactionInelasticScattering(*basic, 1, angular, spectrum)
+            return NeutronReactionInelasticScattering(
+                *basic, DataPolynomial([1.0]), angular, spectrum
+            )
         return ProtonReactionInelasticScattering(
             *basic,
             DataPolynomial([1.0]),

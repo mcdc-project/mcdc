@@ -25,7 +25,7 @@ def _library(path, prompt_yield):
             ("excitation-level", 0),
         ]:
             file[name] = value
-        file.attrs["format"], file.attrs["format-version"] = "mcdc-data", "0.1.0"
+        file.attrs["format"], file.attrs["format-version"] = "mcdc-data", "0.2.0"
         file["temperature"], file["kT"] = 293.6, 0.0253
         file["xs-energy-grid"] = [1.0, 20.0]
         group = file.create_group("reactions/fission")
