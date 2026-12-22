@@ -21,7 +21,7 @@ from mcdc.object_.hdf5_reader import read_distribution
 from mcdc.transport.data import evaluate_data_clamped
 from mcdc.transport.distribution import (
     sample_distribution_with_scale,
-    sample_correlated_distribution_with_scale,
+    sample_correlated_distribution,
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
@@ -98,8 +98,12 @@ def test_joint_mixture_sampling_and_reaction_frame_validation(
     model = DistributionMixture(
         [DataPolynomial([0.0]), DataPolynomial([1.0])],
         [
-            DistributionNBody(3, 4.0, [0, 1], [1, 1]),
-            DistributionNBody(3, 8.0, [0, 1], [1, 1]),
+            DistributionNBody(
+                3, 4.0, [0, 1], [1, 1], atomic_weight_ratio=4.0, q_value=-2.0
+            ),
+            DistributionNBody(
+                3, 8.0, [0, 1], [1, 1], atomic_weight_ratio=4.0, q_value=-2.0
+            ),
         ],
     )
     if frame == REFERENCE_FRAME_LAB:
@@ -111,14 +115,12 @@ def test_joint_mixture_sampling_and_reaction_frame_validation(
         validate_angle_energy(DistributionIsotropic(), [model], "mixture", frame)
     container, data = prepare_simulation(objects=[model])
     simulation = container[0]
-    energy, cosine = sample_correlated_distribution_with_scale(
+    energy, cosine = sample_correlated_distribution(
         20.0,
         simulation["distributions"][model.ID],
         mock_rng_sequence(0.3, 0.25, 0.75),
         simulation,
         data,
-        4.0,
-        -2.0,
     )
     assert energy == pytest.approx(0.25 * (7 / 8) * (4 / 5 * 20.0 - 2.0))
     assert cosine == pytest.approx(0.5)
@@ -156,7 +158,12 @@ def test_negative_polynomial_probability_is_rejected_at_sampling(
 def test_mixture_rejects_mixed_independent_and_joint_components():
     mixture = DistributionMixture(
         [DataPolynomial([0.5]), DataPolynomial([0.5])],
-        [components()[0], DistributionNBody(3, 4.0, [0, 1], [1, 1])],
+        [
+            components()[0],
+            DistributionNBody(
+                3, 4.0, [0, 1], [1, 1], atomic_weight_ratio=4.0, q_value=0.0
+            ),
+        ],
     )
     for angle in [DistributionNone(), DistributionIsotropic()]:
         with pytest.raises(ValueError, match="correlation"):

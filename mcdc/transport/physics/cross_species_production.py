@@ -17,14 +17,12 @@ from mcdc.constant import (
     PARTICLE_PHOTON,
     PARTICLE_POSITRON,
     PARTICLE_PROTON,
-    NEUTRON_MASS,
-    PROTON_MASS,
     PI,
     REFERENCE_FRAME_COM,
 )
 from mcdc.transport.data import evaluate_data
 from mcdc.transport.distribution import (
-    sample_correlated_distribution_with_scale,
+    sample_correlated_distribution,
     sample_distribution,
     sample_distribution_with_scale,
 )
@@ -92,14 +90,8 @@ def produce_cross_species(
             # Sample energy and angle
             mu_distribution = simulation["distributions"][product["mu_ID"]]
             if mu_distribution["sub_type"] == DISTRIBUTION_NONE:
-                E_new, mu = sample_correlated_distribution_with_scale(
-                    E,
-                    spectrum,
-                    particle_container_new,
-                    simulation,
-                    data,
-                    atomic_weight_ratio * NEUTRON_MASS / PROTON_MASS,
-                    reaction["q_value"],
+                E_new, mu = sample_correlated_distribution(
+                    E, spectrum, particle_container_new, simulation, data
                 )
             else:
                 E_new = sample_distribution_with_scale(

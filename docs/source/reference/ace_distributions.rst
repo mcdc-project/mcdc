@@ -68,7 +68,7 @@ The ``mcdc-data`` column gives the Distribution's ``type`` attribute.
      - N-body phase space
      - :ref:`n-body <ace-joint-sampling>`
      - ``DistributionNBody``
-     - ``_sample_correlated_distribution`` (N-body branch)
+     - ``sample_correlated_distribution`` (N-body branch)
      - COM frame; dimensionless energy-fraction PDF; isotropic COM emission
 
 Laws 1, 2, 5, 11, 22, 24, 33, and 67 are not accepted by the converter.
@@ -391,6 +391,7 @@ Transport samples x using the density's interpolation, then obtains the outgoing
    E'_{\max}=\frac{R-1}{R}\left(\frac{A}{A+1}E+Q\right).
 
 Here A is the target-to-projectile mass ratio and Q is the reaction Q-value in eV.
+The library reader stores both values in the N-body record using the target mass and reaction Q-value from the same projectile file.
 The energy scale is zero when no positive energy is available.
 The maximum-energy relation is defined by `ACE LAW 66 <https://github.com/NuclearData/ACEFormat/blob/master/src/ContinuousEnergyNeutron.tex#L867>`_.
 
@@ -406,5 +407,5 @@ Delayed-neutron spectra use :ref:`LAW 4 <ace-law-4>`.
 ``mcdc.object_.hdf5_reader`` constructs the corresponding Distribution and Data objects from the stored groups.
 Compilation places their numeric fields in typed runtime records and flat arrays; transport samples those records without accessing HDF5.
 Scalar energy and angular distributions use ``sample_distribution_with_scale`` and ``sample_distribution``, respectively.
-Joint energy-angle distributions use ``sample_correlated_distribution_with_scale``.
+Joint energy-angle distributions use ``sample_correlated_distribution``.
 Reaction transport applies the declared reference-frame transformation after sampling.
