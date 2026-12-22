@@ -564,7 +564,11 @@ def test_mass_inputs_are_validated(kwargs, expected_message, capsys):
 
 @pytest.fixture
 def compile_without_data(monkeypatch, atomic_weight_library):
-    # Full simulation compilation without reading data-library files
+    # Full simulation compilation without reading data-library files. Element
+    # files are never opened, but must exist to pass the pre-load file check.
+    for symbol in ("H", "O", "U"):
+        (atomic_weight_library / f"electron-{symbol}.h5").touch()
+
     def compile_nuclide(nuclide, simulation):
         nuclide.fissionable = False
         nuclide.mass_number = 1
