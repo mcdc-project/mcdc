@@ -177,7 +177,7 @@ class Nuclide(MCDCObject):
             "fission": ("fission", "fission", NeutronReactionFission),
         }
         with h5py.File(path, "r") as file:
-            check_format(file)
+            check_format(file, "neutron")
             stored_temperature = float(file["temperature"][()])
             if not np.isclose(stored_temperature, self.temperature):
                 raise ValueError(f"{path}: temperature does not match its filename")
@@ -388,7 +388,7 @@ class Nuclide(MCDCObject):
             ),
         }
         with h5py.File(path, "r") as file:
-            check_format(file)
+            check_format(file, "proton")
             mass, excitation = nuclide_identity_from_name(self.name)
             load_target_properties(
                 self,

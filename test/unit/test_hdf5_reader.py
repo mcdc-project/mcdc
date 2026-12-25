@@ -15,9 +15,33 @@ from mcdc.constant import (
     REFERENCE_FRAME_LAB,
 )
 from mcdc.object_.distribution import DistributionNBody, DistributionNone
-from mcdc.object_.hdf5_reader import read_cross_products
+from mcdc.object_.hdf5_reader import check_format, read_cross_products
 from mcdc.object_.neutron_reaction import NeutronReactionCapture
 from mcdc.object_.photon_reaction import PhotonReactionIncoherentScattering
+
+
+@pytest.mark.parametrize(
+    "data_type", ["neutron", "photon", "electron", "proton", "atoms"]
+)
+def test_format_compatibility(tmp_path, data_type):
+    with h5py.File(tmp_path / "data.h5", "w") as file:
+        with pytest.raises(ValueError, match="expected mcdc-data"):
+            check_format(file, data_type)
+
+        file.attrs["format"] = "mcdc-data"
+        file.attrs["format-version"] = "0.2.0"
+        check_format(file, data_type)
+        if data_type != "neutron":
+            file.attrs["format-version"] = "0.1.0"
+            check_format(file, data_type)
+
+        file.attrs["format-version"] = "0.3.0"
+        with pytest.raises(ValueError, match="0.3.0"):
+            check_format(file, data_type)
+        file.attrs["format"] = "other"
+        file.attrs["format-version"] = "0.2.0"
+        with pytest.raises(ValueError, match="other"):
+            check_format(file, data_type)
 
 
 def write_product(parent, index=0, particle="neutron"):

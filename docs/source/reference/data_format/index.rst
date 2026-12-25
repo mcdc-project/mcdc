@@ -5,7 +5,7 @@ MC/DC Data Format
 =================
 
 ``mcdc-data`` defines the HDF5 files used to exchange MC/DC transport data.
-This reference describes format version **0.1.0**, including file organization, physical units, reusable representations, and reaction fields.
+This reference describes format version **0.2.0**, including file organization, physical units, reusable representations, and reaction fields.
 It is the specification for the format; the :doc:`annotated YAML illustrations <illustrations>` illustrate its structure.
 
 Data is organized by projectile and target.
