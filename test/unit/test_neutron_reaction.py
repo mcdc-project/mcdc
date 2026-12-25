@@ -10,7 +10,8 @@ from mcdc.constant import (
     NEUTRON_REACTION_FISSION,
     NEUTRON_REACTION_INELASTIC_SCATTERING,
 )
-from mcdc.object_.hdf5_reader import check_format, read_data, numbered_groups
+from mcdc.object_.hdf5_reader import read_data, numbered_groups
+from mcdc.object_.nuclide import Nuclide
 from mcdc.transport.data import evaluate_data_clamped
 from mcdc.transport.physics.neutron import native
 
@@ -636,21 +637,20 @@ def test_data_representations_keep_ev_units(tmp_path, kind, prepare_simulation):
     ) == pytest.approx(expected)
 
 
-def test_numeric_indices_and_format_validation(tmp_path):
+def test_numeric_indices(tmp_path):
     with h5py.File(tmp_path / "data.h5", "w") as file:
         for index in range(12):
             file.create_group(f"energy-spectrum-{index}")
         assert [group.name for group in numbered_groups(file, "energy-spectrum-")] == [
             f"/energy-spectrum-{i}" for i in range(12)
         ]
-        with pytest.raises(ValueError, match="expected mcdc-data"):
-            check_format(file)
-        file.attrs["format"], file.attrs["format-version"] = "mcdc-data", "0.2.0"
-        check_format(file)
-        for version in ("0.1.0", "9.0.0"):
-            file.attrs["format-version"] = version
-            with pytest.raises(ValueError, match=version):
-                check_format(file)
+
+
+def test_neutron_reader_rejects_old_format(library):
+    with h5py.File(library / "neutron-H2-293.6K.h5", "r+") as file:
+        file.attrs["format-version"] = "0.1.0"
+    with pytest.raises(ValueError, match="expected mcdc-data 0.2.0 for neutron"):
+        Nuclide("H2", 293.6).set_neutron_data(mcdc.Simulation())
 
 
 @pytest.mark.parametrize(

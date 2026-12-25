@@ -553,25 +553,21 @@ def _nuclide_weight(nuclide, simulation):
     proton filename is accepted by the temperature-selection adapter.
     """
     directory = os.getenv("MCDC_LIB", "")
-    names = [f"neutron-{nuclide.name}-{nuclide.temperature}K.h5"]
+    target = f"{nuclide.name}-{nuclide.temperature}K.h5"
+    candidates = [("neutron", f"neutron-{target}"), ("proton", target)]
     if simulation.settings.proton_transport.active:
-        names.insert(0, f"proton-{nuclide.name}.h5")
-    names.append(f"{nuclide.name}-{nuclide.temperature}K.h5")
-    path = next(
-        (
-            os.path.join(directory, name)
-            for name in names
-            if directory and os.path.isfile(os.path.join(directory, name))
-        ),
-        None,
-    )
-    if path is None:
+        candidates.insert(0, ("proton", f"proton-{nuclide.name}.h5"))
+    for projectile, name in candidates:
+        path = os.path.join(directory, name)
+        if directory and os.path.isfile(path):
+            break
+    else:
         raise FileNotFoundError(
             f"No atomic-weight data for nuclide {nuclide.name} in MCDC_LIB={directory!r}"
         )
     with h5py.File(path, "r") as file:
         if "atomic-weight-ratio" in file:
-            check_format(file)
+            check_format(file, projectile)
             ratio = float(file["atomic-weight-ratio"][()])
         else:
             # TODO: Remove this adapter once proton libraries use mcdc-data.
@@ -600,7 +596,7 @@ def _element_weight(element, temperature, simulation):
                 os.environ["MCDC_LIB"], f"{projectile}-{element.name}.h5"
             )
             with h5py.File(path, "r") as file:
-                check_format(file)
+                check_format(file, projectile)
                 ratio = float(file["atomic-weight-ratio"][()])
             if not np.isfinite(ratio) or ratio <= 0.0:
                 raise ValueError(

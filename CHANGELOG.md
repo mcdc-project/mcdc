@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Changed
 
+- Neutron data require `mcdc-data` v0.2.0. Photon, electron, proton, and atomic relaxation data accept v0.1.0 and v0.2.0, from [@ilhamv]
 - Continuous-energy neutron elastic scattering now uses classical kinematics throughout the collision. Time of flight still uses relativistic speeds. A GitHub issue will be opened to track the transition to fully relativistic collision kinematics, from [@ilhamv]
 - CPU and CUDA regression workflows now cover pushes to `patch` and pull requests targeting it, from [@ilhamv]
 - Publish the Docker image only from mcdc-project/mcdc, so that pushes to forks no longer fail the publish job, from [@braxtoncuneo]

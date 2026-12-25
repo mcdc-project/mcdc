@@ -18,13 +18,10 @@ Every file has the following required attributes on its root group ``/``.
      - ``mcdc-data``
    * - ``format-version``
      - string
-     - ``0.1.0``
+     - ``0.2.0`` for newly generated files
 
-The version uses ``major.minor.patch`` notation.
-A major version introduces incompatible changes, a minor version adds backward-compatible features, and a patch version corrects the specification without changing compatibility.
-The format version is independent of MC/DC software versions and source-library releases.
-Readers must check both attributes and report unsupported formats or versions explicitly.
-A shared major version alone does not guarantee that a reader supports every representation introduced by a later minor version.
+The ``format-version`` attribute identifies the schema of an individual file using ``major.minor.patch`` notation.
+It is independent of the MC/DC software version and the source-library release.
 
 Source libraries
 ----------------
