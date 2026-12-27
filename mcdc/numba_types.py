@@ -288,6 +288,8 @@ nbody_distribution = into_dtype([
     ('pdf_ID', int64),
     ('number_particles', int64),
     ('total_mass_ratio', float64),
+    ('atomic_weight_ratio', float64),
+    ('q_value', float64),
     ('ID', int64),
     ('base_ID', int64),
 ])

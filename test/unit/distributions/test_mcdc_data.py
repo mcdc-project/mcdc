@@ -167,7 +167,7 @@ def test_correlated_histogram_tables(
     simulation = container[0]
     base = simulation["distributions"][distribution.ID]
     for energy, expected in [(5.0, 3.5), (10.0, 3.5), (20.0, 7.0), (25.0, 7.0)]:
-        E, mu = sampling.sample_correlated_distribution_with_scale(
+        E, mu = sampling.sample_correlated_distribution(
             energy, base, mock_rng_sequence(0.1, 0.8, 0.75, 0.75), simulation, data
         )
         assert E == pytest.approx(expected)
@@ -212,7 +212,7 @@ def test_law61_conditional_angle_selection(
     container, data = prepare_simulation(objects=[distribution])
     simulation = container[0]
     rng = mock_rng_sequence(incident_draw, energy_draw, 0.5)
-    energy, cosine = sampling.sample_correlated_distribution_with_scale(
+    energy, cosine = sampling.sample_correlated_distribution(
         15.0, simulation["distributions"][distribution.ID], rng, simulation, data
     )
 

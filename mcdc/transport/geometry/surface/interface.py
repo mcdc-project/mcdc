@@ -403,7 +403,7 @@ def _get_distance_moving(particle_container, speed, surface, data):
 def _translate_particle_position(particle_container, surface, idx, data):
     """Translate the particle into the surface's moving coordinate frame."""
     particle = particle_container[0]
-    dx, dy, dz = motion.get_translation(particle["t"], surface, data, idx)
+    dx, dy, dz = motion.get_translation_with_index(particle["t"], surface, data, idx)
     particle["x"] -= dx
     particle["y"] -= dy
     particle["z"] -= dz
