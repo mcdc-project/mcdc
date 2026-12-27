@@ -90,8 +90,8 @@ Inelastic scattering
      - Type / shape / unit
      - Meaning
    * - ``multiplicity``
-     - integer
-     - Number of outgoing neutrons per reaction.
+     - integer or Data
+     - Number of outgoing neutrons for a constant yield, or a tabulated mean yield as a function of incident energy in eV.
    * - ``angular-cosine-distribution``
      - Distribution, conditional
      - Required when the spectra supply energy only; omitted when outgoing angle is supplied jointly with energy.
@@ -99,7 +99,7 @@ Inelastic scattering
      - Distribution
      - Outgoing-energy or joint energy-angle distribution; multiple spectra use a :ref:`mixture <distribution-mixture>`.
 
-Multiplicity is positive for this category.
+For energy-dependent yields, MC/DC samples an integer multiplicity by stochastic rounding to preserve the mean yield.
 Each outgoing neutron independently samples the energy Distribution.
 Independent angular and energy distributions sample their respective quantities independently at the specified incident energy.
 

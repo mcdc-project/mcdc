@@ -43,13 +43,17 @@ def text(value):
     return value.decode("utf-8") if isinstance(value, bytes) else str(value)
 
 
-def check_format(file):
+def check_format(file, data_type):
     """Reject files whose format identity or schema version is unsupported."""
     name = text(file.attrs.get("format", ""))
     version = text(file.attrs.get("format-version", ""))
-    if name != "mcdc-data" or version != "0.2.0":
+    versions = ("0.2.0",)
+    if data_type in ("photon", "electron", "proton", "atoms"):
+        versions = ("0.1.0", "0.2.0")
+    if name != "mcdc-data" or version not in versions:
         raise ValueError(
-            f"{file.filename}: expected mcdc-data 0.2.0, found {name!r} {version!r}"
+            f"{file.filename}: expected mcdc-data {' or '.join(versions)} "
+            f"for {data_type}, found {name!r} {version!r}"
         )
 
 

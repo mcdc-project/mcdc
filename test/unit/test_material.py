@@ -9,6 +9,7 @@ from mcdc.object_.base import MCDCObject, MCDCPolymorphic
 from mcdc.object_.material import (
     Material,
     _element_weight,
+    _nuclide_weight,
     set_elements_from_nuclides,
     set_nuclides_from_elements,
 )
@@ -404,6 +405,29 @@ def element_weight(element):
     abundances = ISOTOPIC_ABUNDANCE[element]
     weighted = sum(a * AWR[isotope] * AMU for isotope, a in abundances.items())
     return weighted / sum(abundances.values())
+
+
+def test_mass_lookup_checks_the_selected_nuclear_file(atomic_weight_library):
+    simulation = mcdc.Simulation()
+    simulation.settings.proton_transport.active = True
+    nuclide = Nuclide("H1", 293.6)
+    neutron = atomic_weight_library / "neutron-H1-293.6K.h5"
+    with h5py.File(neutron, "r+") as file:
+        file.attrs["format-version"] = "0.1.0"
+    with pytest.raises(ValueError, match="expected mcdc-data 0.2.0 for neutron"):
+        _nuclide_weight(nuclide, simulation)
+
+    with h5py.File(atomic_weight_library / "proton-H1.h5", "w") as file:
+        file.attrs["format"] = "mcdc-data"
+        file.attrs["format-version"] = "0.1.0"
+        file["atomic-number"], file["mass-number"] = 1, 1
+        file["atomic-weight-ratio"] = AWR["H1"]
+        file["excitation-level"], file["fissionable"] = 0, False
+        file["radiation-length"] = 63.04
+    simulation.settings.condensed_interactions.proton = False
+    nuclide.set_proton_data(simulation)
+    assert nuclide.atomic_weight_ratio == AWR["H1"]
+    assert _nuclide_weight(nuclide, simulation) == pytest.approx(AWR["H1"] * AMU)
 
 
 @pytest.mark.parametrize("projectile", ["electron", "photon"])
