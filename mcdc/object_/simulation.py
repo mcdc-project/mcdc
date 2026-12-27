@@ -372,6 +372,8 @@ class Simulation(MCDCBase):
             update_radiation_length_from_nuclides,
         )
         from mcdc.config import target
+        from mcdc.object_.surface import static_surfaces_coincident
+        from mcdc.object_.tally import TallySurfaceCrossing
 
         settings = self.settings
 
@@ -478,6 +480,20 @@ class Simulation(MCDCBase):
                     f"{latest_tally_time} s to match the latest tally time."
                 )
             settings.time_boundary = latest_tally_time
+
+        # A cell-filtered current tally must also score crossings of surfaces
+        # coincident with the cell's boundary, as neighboring cells may define them.
+        for tally in self.tallies:
+            if not isinstance(tally, TallySurfaceCrossing):
+                continue
+            if not tally.cell_filtered or tally.surface_filtered:
+                continue
+            for boundary_surface in tally.cell.surfaces:
+                for surface in self.surfaces:
+                    if not static_surfaces_coincident(boundary_surface, surface):
+                        continue
+                    if tally not in surface.surface_crossing_tallies:
+                        surface.surface_crossing_tallies.append(tally)
 
         # Complete native-material compositions for the transported particles
         for material in self.materials:
