@@ -77,12 +77,10 @@ class Material(MCDCObject):
     ``number_density`` allows nuclides and elements to be mixed in a single dict.
     Specify only one of ``number_density``, ``mass_density``, or ``mass_fractions``.
 
-    Atomic symbols ("U", "Si") are interpreted as elements, and atomic symbols with
-    mass numbers ("U235", "O16") are interpreted as nuclides. For neutrons, elements
-    are expanded into nuclides using their natural abundance; for photons and
-    electrons, element data is used. If a nuclide is specified in a problem with
-    photons or electrons, the element is inferred from the nuclide (e.g. "Al27"
-    uses the electron data for "Al").
+    Atomic symbols ("U", "Si") denote elements, and symbols with mass numbers ("U235", "O16") denote nuclides.
+    For neutron and proton transport, MC/DC expands natural elements into nuclides using their isotopic abundances.
+    For photon and electron transport, MC/DC uses elemental data and infers the element from any specified nuclide.
+    For example, "Al27" uses the electron data for "Al".
 
     Element/nuclide names are not checked when the Material is created, so custom
     elements or nuclides can be used; a name missing from the data library raises

@@ -114,8 +114,8 @@ Numba has a few documented errors around caching.
 The most critical of which is that functions in other files that are called by cached functions will not force a recompile, even if there are changes in those sub-functions.
 In this case caching should be disabled.
 
-In MC/DC the simulation functions (in ``mcdc/transport/simulation.py``) can be configured to use caching.
-Caching behavior is controlled via the ``--caching`` and ``--clear_cache`` command-line flags.
+The ``--caching`` flag enables Numba caching for the CPU source loop in ``mcdc/transport/simulation.py``.
+The ``--clear_cache`` flag clears the Harmonize GPU cache and leaves the Numba CPU cache intact.
 
 To disable caching, omit the ``--caching`` flag (the default).
 Python manages its own ``__pycache__`` directories, and MC/DC does not delete them during startup.

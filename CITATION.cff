@@ -1,22 +1,18 @@
 cff-version: 1.2.0
 title: 'MC/DC: Monte Carlo Dynamic Code'
-version: 0.16.1
-date-released: '2026-12-05'
+version: 0.16.2
+date-released: '2026-12-30'
 license: BSD-3-Clause
 type: software
 repository-code: 'https://github.com/mcdc-project/mcdc'
 url: 'https://mcdc.readthedocs.io/en/stable/'
 
 abstract: >-
-  MC/DC is a performant, scalable, and machine-portable
-  Python-based Monte Carlo particle transport software
-  currently developed in the Center for Advancing the Radiation
-  Resilience of Electronics (CARRE).
+  MC/DC is a performant, scalable, and machine-portable Python-based Monte Carlo particle transport software currently developed in the Center for Advancing the Radiation Resilience of Electronics (CARRE).
 
 message: >-
   Please cite the Zenodo archive for the MC/DC version used.
-  The JOSS article below describes MC/DC v0.9.1 and its
-  neutron transport capabilities.
+  The JOSS article below describes MC/DC v0.9.1 and its neutron transport capabilities.
 
 authors:
   - given-names: Ilham

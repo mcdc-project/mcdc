@@ -8,14 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Added
 
-- Added CUDA regression testing on self-hosted NVIDIA runners, from [@braxtoncuneo]
-
 ### Changed
-
-- Neutron data require `mcdc-data` v0.2.0. Photon, electron, proton, and atomic relaxation data accept v0.1.0 and v0.2.0, from [@ilhamv]
-- Continuous-energy neutron elastic scattering now uses classical kinematics throughout the collision. Time of flight still uses relativistic speeds. A GitHub issue will be opened to track the transition to fully relativistic collision kinematics, from [@ilhamv]
-- CPU and CUDA regression workflows now cover pushes to `patch` and pull requests targeting it, from [@ilhamv]
-- Publish the Docker image only from mcdc-project/mcdc, so that pushes to forks no longer fail the publish job, from [@braxtoncuneo]
 
 ### Deprecated
 
@@ -23,11 +16,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Fixed
 
-- Fixed proton data bug, Simulation checks that data exists in MCDC_LIB at compilation time, from [@hansenkyle]
-- Corrected energy-dependent neutron multiplicities in ACE conversion, inelastic scattering, and neutron production rates, from [@ilhamv]
-- `--caching` now lets CPU Numba runs reuse the compiled source loop across runs, from [@steps-re]
-
 ### Security
+
+## [0.16.2] - 2026-12-30
+
+### Fixed
+
+- Fixed excessive neutron production in inelastic scattering. The ACE converter could interpret a pointer to an energy-dependent yield table as the number of emitted neutrons. MC/DC now uses the tabulated yield for secondary neutron sampling and production rates, from [@ilhamv]
+- Corrected continuous-energy neutron elastic scattering by using classical kinematics consistently throughout the collision. Time of flight still uses relativistic speeds, from [@ilhamv]
+- Fixed proton transport for materials defined by elemental composition. MC/DC now expands elements into their constituent nuclides before loading proton data, from [@hansenkyle]
+- Fixed `--caching` so CPU Numba runs can reuse the compiled source loop across runs, from [@steps-re]
+- Restricted Docker image publication to `mcdc-project/mcdc` so pushes to forks no longer fail the publish job, from [@braxtoncuneo]
+
+### Changed
+
+- **Continuous-energy neutron data now require `mcdc-data` v0.2.0.** Download updated neutron files from the [MC/DC Data Library](https://doi.org/10.5281/zenodo.24672290) or regenerate them from ACE with the updated converter. Photon, electron, proton, and atomic relaxation files remain compatible with both v0.1.0 and v0.2.0, from [@ilhamv]
+- MC/DC now checks `MCDC_LIB` during model compilation and reports missing transport data files together, from [@hansenkyle]
+- CPU and CUDA regression workflows now cover pushes and pull requests targeting `patch`. CUDA tests run on self-hosted NVIDIA runners and exclude pull requests from forks, from [@braxtoncuneo]
+
+### Added
+
+- Added SINBAD validation results for FNG/TUD SiC and OKTAVIAN Si-60 to the MC/DC-VVP documentation, along with guides to running studies and contributing cases, from [@ilhamv]
 
 ## [0.16.1] - 2026-12-05
 
@@ -253,6 +262,7 @@ The pre-refactor implementation remains available in the `cement` branch as a re
 - Multi-table distribution table selection sampling from [@melekderman]
 
 [Unreleased]: https://github.com/mcdc-project/mcdc/tree/patch
+[0.16.2]: https://github.com/mcdc-project/mcdc/releases/tag/v0.16.2
 [0.16.1]: https://github.com/mcdc-project/mcdc/releases/tag/v0.16.1
 [0.16.0]: https://github.com/mcdc-project/mcdc/releases/tag/v0.16.0
 [0.15.3]: https://github.com/mcdc-project/mcdc/releases/tag/v0.15.3

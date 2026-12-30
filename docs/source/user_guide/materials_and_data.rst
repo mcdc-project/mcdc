@@ -18,7 +18,9 @@ Continuous-Energy Data
 In MC/DC, *native* refers to data-library-backed transport physics derived from a material's nuclide or element composition.
 The composition identifies the physical constituents whose library records provide the interaction data.
 Continuous-energy transport physics data are read from a library that uses MC/DC's internal cross-section format.
-Material data is loaded by listing either isotopes (e.g. :code:`U235`) or elements (e.g. :code:`C`), which uses that element's natural isotopic abundance for neutron transport, or that element's data for electron and photon transport.
+Materials can list nuclides such as ``U235`` or elements such as ``C``.
+For neutron and proton transport, MC/DC expands each element into its naturally occurring isotopes using their relative abundances.
+Photon and electron transport use elemental data.
 Material composition is given by the atom densities (``number_density``) in atoms/(barn cm), mass densities (``mass_density``) in g/cc, or mass fractions (``mass_fractions``) combined with total material ``density`` in g/cc.
 Mass inputs use library nuclide weights, with natural-element weights averaged over isotope abundances for neutron or proton transport.
 For photon and electron transport alone, natural elements use the atomic weights in their element data files.
@@ -50,6 +52,7 @@ The same material can be specified using mass fractions:
     )
 
 Set ``MCDC_LIB`` to the directory containing the prepared projectile files for these targets.
+During compilation, MC/DC checks which files the active transport models need and reports missing files together.
 See :doc:`data_preparation/index` for library generation and the :doc:`data format reference <../reference/data_format/index>` for file naming and contents.
 
 Multigroup Transport and Data

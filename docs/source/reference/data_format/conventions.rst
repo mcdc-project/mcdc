@@ -22,6 +22,8 @@ Every file has the following required attributes on its root group ``/``.
 
 The ``format-version`` attribute identifies the schema of an individual file using ``major.minor.patch`` notation.
 It is independent of the MC/DC software version and the source-library release.
+MC/DC requires format ``0.2.0`` for neutron files and accepts ``0.1.0`` or ``0.2.0`` for photon, electron, proton, and atomic relaxation files.
+See the :ref:`neutron library upgrade instructions <migration_0_16_2>` for older neutron files.
 
 Source libraries
 ----------------

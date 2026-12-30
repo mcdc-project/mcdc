@@ -129,8 +129,9 @@ Tips
 ----
 
 * **Start small:** Test with a short wall-time and few particles before submitting large production runs.
-* **Use caching:** Adding ``--caching`` saves Numba-compiled binaries so that subsequent runs skip the JIT compilation step.
-* **Clear cache when updating MC/DC:** If you update the code, run once with ``--clear_cache --caching`` to regenerate binaries.
+* **CPU caching.** Compatible Numba runs can reuse the compiled source loop with ``--caching``.
+  Omit this flag when testing code changes that could invalidate the cached result.
+* **GPU caching.** Use ``--clear_cache --caching`` to rebuild the Harmonize cache after updating MC/DC.
 * **Check module order:** On some systems the order of ``module load`` commands matters.
   Load the compiler/MPI module before CUDA/ROCm.
 * **Interactive debugging:** Request an interactive node first (``salloc``, ``flux alloc``, or ``lalloc``) to test your command before committing to a batch job.
