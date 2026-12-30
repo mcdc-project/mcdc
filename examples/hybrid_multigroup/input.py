@@ -5,7 +5,7 @@ import mcdc
 simulation = mcdc.Simulation("Hybrid multigroup sphere")
 
 # Material with native H-1 data and a low-energy multigroup treatment
-# MCDC_LIB must contain H1-293.6K.h5.
+# MCDC_LIB must contain neutron-H1-293.6K.h5.
 material = mcdc.Material(
     number_density={"H1": 5.0e-2},
     neutron_multigroup=mcdc.NeutronMultigroupData(
