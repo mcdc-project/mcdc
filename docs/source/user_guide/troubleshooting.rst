@@ -153,15 +153,22 @@ Activate the correct one:
    # or
    conda activate <env_name>
 
-**"MCDC_LIB is not set" when running continuous-energy problems**
+**MC/DC reports missing transport data during compilation**
 
-Set the ``MCDC_LIB`` environment variable to point to your data library directory:
+Set ``MCDC_LIB`` to the directory containing the prepared HDF5 files.
 
 .. code-block:: sh
 
    export MCDC_LIB=/path/to/mcdc_xsec_library
 
-See :ref:`install-data-library`.
+If MC/DC lists missing files, check the required nuclides, elements, and temperatures against the files in that directory.
+For neutron and proton transport, a natural element can require files for several isotopes.
+See :ref:`install-data-library` for data preparation.
+
+**MC/DC reports an incompatible neutron data format**
+
+Check the root ``format-version`` attribute of the file named in the error.
+Follow the :ref:`neutron library upgrade instructions <migration_0_16_2>` to replace older files.
 
 **Numba compilation takes very long (> 2 minutes)**
 
@@ -172,7 +179,7 @@ Use ``--caching`` to save compiled binaries:
 
    python input.py --mode=numba --caching
 
-Subsequent runs will skip compilation.
+Compatible CPU runs can reuse the compiled source loop.
 If compilation seems stuck, check that you are not running on a login node with limited resources.
 
 **Segmentation fault during MPI runs**

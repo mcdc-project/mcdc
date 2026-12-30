@@ -29,7 +29,7 @@ Numba Mode
 
 When running in Numba mode a significant amount of time is taken compiling Python functions to performant binaries.
 Only the functions used in a specific simulation will be compiled.
-When ``--caching`` is enabled, compiled binaries can be reused by subsequent runs of a compatible simulation.
+With ``--caching``, Numba saves the compiled CPU source loop for reuse by subsequent compatible runs.
 The cache can be used as an effective ahead-of-time compilation scheme where binaries can be compiled once and shared between machines.
 For more information on caching, see :ref:`developer_guide/contributing/index:Caching` and `Numba Caching <https://numba.readthedocs.io/en/stable/developer/caching.html>`_.
 

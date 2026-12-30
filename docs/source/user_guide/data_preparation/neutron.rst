@@ -40,8 +40,9 @@ From the repository root, set the input and output directories and run the gener
    * - ``--source-library NAME``
      - Set the ACE provenance label described in :doc:`index`.
 
-Existing compatible data is reused unless ``--rewrite`` is supplied.
-Incompatible formats or conflicting identity fields are reported as errors.
+The generator reuses compatible files unless ``--rewrite`` is supplied.
+Even with ``--rewrite``, the generator rejects files in an incompatible format or for a different nuclide.
+When upgrading the format, move incompatible files aside or point ``MCDC_LIB`` to a new directory to keep the old library intact.
 A failed rewrite preserves the previous neutron file.
 See :doc:`index` for shared batch error handling.
 Distribution errors identify the reaction, distribution path, ACE law, and table coordinates when available.

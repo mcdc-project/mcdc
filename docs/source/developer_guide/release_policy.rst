@@ -85,7 +85,10 @@ Prepare the Release
    - Confirm that every listed historical version is active, built, and reachable on Read the Docs.
 #. Review the release diff for user-facing behavior.
    Confirm that each affected interface or workflow is reflected in the relevant documentation and examples.
-   If existing users must change how they use MC/DC, include the necessary deprecation notice or migration guidance.
+   Include deprecation notices where applicable.
+#. Review the :doc:`Version Migration Notes <../user_guide/version_migration_notes>`.
+   Add an entry only when upgrading requires users to take action.
+   Identify the affected versions and workflows, describe the required changes, and verify the upgrade steps.
 #. If the release requires a newer Python version, add that version to the ``Python Compatibility Tests`` matrix in ``.github/workflows/python_compatibility.yml`` so it is tested during integration.
 #. Run targeted local checks for release-preparation changes that pull request CI does not cover.
 #. Run the applicable `MC/DC-VVP campaign <https://github.com/mcdc-project/mcdc-vvp>`_ with the release candidate and the corresponding MC/DC-VVP version.
