@@ -45,8 +45,8 @@ For example, a verification case can have several tasks with increasing particle
 The suite processors turn simulation outputs into convergence plots, comparisons, and animations.
 See :doc:`running` for a worked example or :doc:`contributing` to extend a suite.
 
-The figures and animations on these pages come from the `rolling VVP release <https://github.com/mcdc-project/mcdc/releases/tag/vvp-dev>`_.
-They can change when a new set of results is published.
+Each MC/DC release includes the figures and animations for that version of the documentation.
+The development documentation uses the latest results from the `rolling VVP release <https://github.com/mcdc-project/mcdc/releases/tag/vvp-dev>`_.
 
 .. toctree::
    :hidden:

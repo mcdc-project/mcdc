@@ -90,10 +90,8 @@ Prepare the Release
    Add an entry only when upgrading requires users to take action.
    Identify the affected versions and workflows, describe the required changes, and verify the upgrade steps.
 #. If the release requires a newer Python version, add that version to the ``Python Compatibility Tests`` matrix in ``.github/workflows/python_compatibility.yml`` so it is tested during integration.
-#. Run the applicable `MC/DC-VVP campaign <https://github.com/mcdc-project/mcdc-vvp>`_ with the release candidate and the corresponding MC/DC-VVP version.
-   Process the completed suites and review their convergence, reference, and comparison results for unexpected behavior.
-#. Run ``python prepare_release.py`` in MC/DC-VVP to collect the processed PNG figures and GIF animations into its flat ``release/`` asset directory.
-   Confirm that the prepared assets cover the documented VVP cases and that their names match the links used by the MC/DC documentation.
+#. Run the :ref:`VVP campaign <vvp_running>` for the release candidate, review the results, and prepare the release assets.
+   Record the MC/DC-VVP commit for the release notes.
 
 Integrate the Release
 ^^^^^^^^^^^^^^^^^^^^^
@@ -121,14 +119,14 @@ If the UTC publication date or the checked metadata changes after the merge, upd
    * **Release title:** use the tag exactly, including the ``v`` prefix.
    * **Previous tag:** select the previous published version, then click **Generate release notes**.
    * **Release notes:** place a brief release summary first, followed by a ``## Changelog`` section containing the associated entry from ``CHANGELOG.md``, then the generated release notes.
+     Include a link to the MC/DC-VVP commit used for the campaign in the summary.
+   * **Assets:** attach all files from the prepared MC/DC-VVP ``release/`` directory to ``vX.Y.Z`` with their generated filenames.
    * **Release label:** select **Latest**.
    * **Discussion:** check **Create a discussion for this release**.
    * **Finish:** click **Publish release** when creating the release, or **Update release** when editing an existing release.
 
-#. Replace the assets attached to the mutable `VVP results release <https://github.com/mcdc-project/mcdc/releases/tag/vvp-dev>`_ with the contents of the prepared MC/DC-VVP ``release/`` directory.
-   Update its release notes to identify the MC/DC and MC/DC-VVP versions used for the published campaign.
-#. Confirm that every VVP figure and animation referenced by the documentation is available from the ``vvp-dev`` release and renders on its case page.
 #. Confirm that the `Publish Python Package to PyPI <https://github.com/mcdc-project/mcdc/actions/workflows/publish-pypi.yml>`_ workflow succeeds and that the release is available from the `stable Read the Docs site <https://mcdc.readthedocs.io/en/stable/>`_.
+#. Verify that every VVP figure and animation in the stable documentation loads from ``releases/download/vX.Y.Z/`` and renders on its case page.
 #. Verify the Zenodo archive's version, date, authors, license, and DOI.
    Submit the record to the CARRE community (``carre``) through Zenodo and confirm inclusion; CFF does not configure community submission.
 #. Smoke-test the published PyPI package in a clean environment with ``python -m pip install "mcdc==X.Y.Z"``, then run a minimal MC/DC simulation.
