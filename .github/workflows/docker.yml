@@ -2,7 +2,8 @@
 # Docker Build, Test, and Publish
 # =============================================================================
 # Builds the CPU Docker image, runs the full test suite inside it,
-# and publishes to GHCR on pushes to main/dev (i.e., after PR merge).
+# and publishes to GHCR on pushes to main/dev of mcdc-project/mcdc (i.e.,
+# after PR merge); forks build and test but do not publish.
 # =============================================================================
 
 name: Docker Build, Test, and Publish
@@ -167,7 +168,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: mcdc-project/mcdc-regression_test_data
-          ref: 398d4aa75b5be482bcccd11858bcece5fd683901
+          ref: 51973d2eb25624530756d00a6bb0460838e8cd99
           path: test/regression/mcdc-regression_test_data
           fetch-depth: 1
 
@@ -197,7 +198,8 @@ jobs:
   publish:
     name: Publish to GHCR
     needs: [build, unit-test, regression-test]
-    if: github.event_name == 'push'
+    # Forks cannot push to mcdc-project's registry; they skip this job
+    if: github.event_name == 'push' && github.repository == 'mcdc-project/mcdc'
     runs-on: ubuntu-latest
     permissions:
       contents: read

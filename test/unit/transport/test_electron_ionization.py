@@ -40,7 +40,7 @@ def _write_ionization_library(path, product_grid, product_offset, value, cdf):
     # A small synthetic library exercising the real HDF5 reader and packing
     with h5py.File(path, "w") as file:
         file.attrs["format"] = "mcdc-data"
-        file.attrs["format-version"] = "0.1.0"
+        file.attrs["format-version"] = "0.2.0"
         file["atomic-number"] = 1
         grid = np.array([100.0, 10000.0])
         file["xs-energy-grid"] = grid

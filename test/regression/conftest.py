@@ -13,7 +13,7 @@ REGRESSION_DATA_NAME = "mcdc-regression_test_data"
 REGRESSION_DATA_REPOSITORY = (
     "https://github.com/mcdc-project/mcdc-regression_test_data.git"
 )
-REGRESSION_DATA_REVISION = "398d4aa75b5be482bcccd11858bcece5fd683901"
+REGRESSION_DATA_REVISION = "51973d2eb25624530756d00a6bb0460838e8cd99"
 RELATIVE_TOLERANCE = 1e-6
 ABSOLUTE_TOLERANCE = 1e-14
 NON_TEST_DIRS = {"__pycache__", REGRESSION_DATA_NAME}

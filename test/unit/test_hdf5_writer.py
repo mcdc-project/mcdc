@@ -12,6 +12,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from data_library_generator.common import hdf5_writer as writer
 
 
+def test_writer_requires_current_format(tmp_path):
+    with h5py.File(tmp_path / "data.h5", "w") as file:
+        writer.stamp(file, {"test": {}})
+        assert file.attrs["format-version"] == "0.2.0"
+        writer.check_format(file)
+        file.attrs["format-version"] = "0.1.0"
+        with pytest.raises(ValueError, match="incompatible format"):
+            writer.check_format(file)
+
+
 def test_packed_tables_round_trip_regions_and_discontinuities(tmp_path):
     tables = [
         ([0.0, 1.0, 1.0, 2.0], [0.2, 0.2, 0.8, 0.8], ["histogram", "linear"], [2, 4]),

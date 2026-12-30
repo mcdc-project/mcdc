@@ -9,6 +9,7 @@ from mcdc.object_.base import MCDCObject, MCDCPolymorphic
 from mcdc.object_.material import (
     Material,
     _element_weight,
+    _nuclide_weight,
     set_elements_from_nuclides,
     set_nuclides_from_elements,
 )
@@ -371,7 +372,7 @@ def atomic_weight_library(tmp_path, monkeypatch):
     for name, ratio in AWR.items():
         with h5py.File(tmp_path / f"neutron-{name}-293.6K.h5", "w") as file:
             file.attrs["format"] = "mcdc-data"
-            file.attrs["format-version"] = "0.1.0"
+            file.attrs["format-version"] = "0.2.0"
             file["atomic-weight-ratio"] = ratio
     return tmp_path
 
@@ -406,6 +407,29 @@ def element_weight(element):
     return weighted / sum(abundances.values())
 
 
+def test_mass_lookup_checks_the_selected_nuclear_file(atomic_weight_library):
+    simulation = mcdc.Simulation()
+    simulation.settings.proton_transport.active = True
+    nuclide = Nuclide("H1", 293.6)
+    neutron = atomic_weight_library / "neutron-H1-293.6K.h5"
+    with h5py.File(neutron, "r+") as file:
+        file.attrs["format-version"] = "0.1.0"
+    with pytest.raises(ValueError, match="expected mcdc-data 0.2.0 for neutron"):
+        _nuclide_weight(nuclide, simulation)
+
+    with h5py.File(atomic_weight_library / "proton-H1.h5", "w") as file:
+        file.attrs["format"] = "mcdc-data"
+        file.attrs["format-version"] = "0.1.0"
+        file["atomic-number"], file["mass-number"] = 1, 1
+        file["atomic-weight-ratio"] = AWR["H1"]
+        file["excitation-level"], file["fissionable"] = 0, False
+        file["radiation-length"] = 63.04
+    simulation.settings.condensed_interactions.proton = False
+    nuclide.set_proton_data(simulation)
+    assert nuclide.atomic_weight_ratio == AWR["H1"]
+    assert _nuclide_weight(nuclide, simulation) == pytest.approx(AWR["H1"] * AMU)
+
+
 @pytest.mark.parametrize("projectile", ["electron", "photon"])
 def test_element_mass_uses_only_the_active_projectile_library(
     tmp_path, monkeypatch, projectile
@@ -414,7 +438,7 @@ def test_element_mass_uses_only_the_active_projectile_library(
     monkeypatch.setenv("MCDC_LIB", str(tmp_path))
     with h5py.File(tmp_path / f"{projectile}-Al.h5", "w") as file:
         file.attrs["format"] = "mcdc-data"
-        file.attrs["format-version"] = "0.1.0"
+        file.attrs["format-version"] = "0.2.0"
         file["atomic-weight-ratio"] = 26.7498
     simulation = mcdc.Simulation()
     getattr(simulation.settings, f"{projectile}_transport").active = True
@@ -564,7 +588,11 @@ def test_mass_inputs_are_validated(kwargs, expected_message, capsys):
 
 @pytest.fixture
 def compile_without_data(monkeypatch, atomic_weight_library):
-    # Full simulation compilation without reading data-library files
+    # Full simulation compilation without reading data-library files. Element
+    # files are never opened, but must exist to pass the pre-load file check.
+    for symbol in ("H", "O", "U"):
+        (atomic_weight_library / f"electron-{symbol}.h5").touch()
+
     def compile_nuclide(nuclide, simulation):
         nuclide.fissionable = False
         nuclide.mass_number = 1

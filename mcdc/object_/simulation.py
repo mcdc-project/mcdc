@@ -5,22 +5,23 @@ if TYPE_CHECKING:
     from matplotlib.typing import ColorType
 
     from mcdc.object_.cell import Cell, Region
-    from mcdc.object_.element import Element
     from mcdc.object_.electron_reaction import ElectronReactionBase
+    from mcdc.object_.element import Element
     from mcdc.object_.material import Material
-    from mcdc.object_.transport_model_data import NeutronMultigroupData
-    from mcdc.object_.nuclide import Nuclide
     from mcdc.object_.neutron_reaction import NeutronReactionBase
+    from mcdc.object_.nuclide import Nuclide
     from mcdc.object_.photon_reaction import PhotonReactionBase
     from mcdc.object_.proton_reaction import ProtonReactionBase
     from mcdc.object_.secondary_product import SecondaryProduct
     from mcdc.object_.source import Source
     from mcdc.object_.surface import Surface
     from mcdc.object_.tally import Tally
+    from mcdc.object_.transport_model_data import NeutronMultigroupData
 
 ####
 
 import math
+import os
 from collections.abc import Mapping, Sequence
 from os import PathLike, fspath
 
@@ -30,12 +31,11 @@ from numpy import float64, int64
 from numpy.typing import NDArray
 
 ####
-
 from mcdc.constant import (
-    PARTICLE_NEUTRON,
     PARTICLE_ELECTRON,
-    PARTICLE_PROTON,
+    PARTICLE_NEUTRON,
     PARTICLE_PHOTON,
+    PARTICLE_PROTON,
     PARTICLE_TYPE_BY_NAME,
 )
 from mcdc.object_.base import MCDCBase
@@ -46,9 +46,9 @@ from mcdc.object_.mesh import MeshBase
 from mcdc.object_.particle import ParticleBank
 from mcdc.object_.settings import Settings
 from mcdc.object_.technique import Technique
+from mcdc.object_.util import is_element_symbol
+from mcdc.object_.universe import Lattice, Universe
 from mcdc.print_ import print_error, print_msg
-
-from mcdc.object_.universe import Universe, Lattice
 
 # ======================================================================================
 # Simulation
@@ -481,10 +481,13 @@ class Simulation(MCDCBase):
 
         # Complete native-material compositions for the transported particles
         for material in self.materials:
-            if settings.neutron_transport.active:
+            if settings.neutron_transport.active or settings.proton_transport.active:
                 set_nuclides_from_elements(material, self)
             if material.nuclide_composition:
                 set_elements_from_nuclides(material, self)
+
+        # Verify every required data file exists before loading any of them
+        self._check_data_files()
 
         # Load the physics data required by the completed material model
         if (
@@ -655,6 +658,64 @@ class Simulation(MCDCBase):
                 self.settings.proton_transport.active = True
             elif source.particle_type == PARTICLE_PHOTON:
                 self.settings.photon_transport.active = True
+
+    def _check_data_files(self) -> None:
+        """Report every data-library file the active transport models cannot find.
+
+        Mirrors the loading loops in :meth:`_finalize_compilation`: neutron and
+        proton data are per nuclide, photon and electron data are per element.
+        All missing files are reported together, before any file is read.
+        """
+        settings = self.settings
+        directory = os.getenv("MCDC_LIB")
+
+        # Each entry is (file names that would satisfy it, display label)
+        required = []
+        for nuclide in self.nuclides:
+            if settings.neutron_transport.active:
+                required.append(
+                    ([f"neutron-{nuclide.name}-{nuclide.temperature}K.h5"], "")
+                )
+            if settings.proton_transport.active:
+                # The legacy proton layout is accepted until it is retired
+                required.append(
+                    (
+                        [
+                            f"proton-{nuclide.name}.h5",
+                            f"{nuclide.name}-{nuclide.temperature}K.h5",
+                        ],
+                        "",
+                    )
+                )
+        for element in self.elements:
+            hint = (
+                ""
+                if is_element_symbol(element.name)
+                else " (not a standard element symbol; custom elements need their own file)"
+            )
+            if settings.photon_transport.active:
+                required.append(([f"photon-{element.name}.h5"], hint))
+            if settings.electron_transport.active:
+                required.append(([f"electron-{element.name}.h5"], hint))
+
+        # Multigroup-only models read no library, so MCDC_LIB is optional there
+        if not required:
+            return
+        if not directory or not os.path.isdir(directory):
+            print_error(
+                f"MCDC_LIB must name the data-library directory (MCDC_LIB={directory!r})."
+            )
+
+        missing = [
+            f"{' or '.join(names)}{hint}"
+            for names, hint in required
+            if not any(os.path.isfile(os.path.join(directory, n)) for n in names)
+        ]
+        if missing:
+            print_error(
+                f"Missing data files in MCDC_LIB={directory!r}:\n"
+                + "\n".join(f"  - {entry}" for entry in missing)
+            )
 
     def _validate_run_settings(self) -> None:
         settings = self.settings

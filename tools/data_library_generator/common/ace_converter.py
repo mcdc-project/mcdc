@@ -522,9 +522,13 @@ def write_reaction(group, ace, mt, index, category, energy_count):
         write_angular_distribution(group.create_group(name), angle)
     # Add the neutron production fields required by the transport category
     if category == "inelastic-scattering":
-        quantity(
-            group, "multiplicity", ace.frame_and_multiplicity_block.multiplicity(index)
-        )
+        # ACE |TYR| above 100 points to a yield table in the DLW block.
+        count = ace.frame_and_multiplicity_block.multiplicity(index)
+        if count > 100:
+            table = ace.energy_distribution_block.multiplicity_data(index)
+            write_tabulated_multiplicity(group.create_group("multiplicity"), table)
+        else:
+            quantity(group, "multiplicity", count)
         source = ace.energy_distribution_block.energy_distribution_data(index)
         write_mixture_distribution(group.create_group("energy-distribution"), source)
     elif category == "fission":
@@ -628,15 +632,19 @@ def write_multiplicity(group, source):
             units if len(coefficients) > 1 else None,
         )
     elif source.type == 2:
-        # Convert the incident-energy grid and preserve the yield table's interpolation law
-        group.attrs["type"] = "table"
-        quantity(group, "grid", np.asarray(source.energies) * EV_PER_MEV, "eV")
-        quantity(group, "value", source.multiplicities)
-        write_interpolation(group, source.interpolation_data, len(source.energies))
+        write_tabulated_multiplicity(group, source)
     else:
         raise ValueError(
             f"Unsupported fission multiplicity representation: {source.type}"
         )
+
+
+def write_tabulated_multiplicity(group, source):
+    """Preserve the yield table's interpolation law on an incident-energy grid in eV."""
+    group.attrs["type"] = "table"
+    quantity(group, "grid", np.asarray(source.energies) * EV_PER_MEV, "eV")
+    quantity(group, "value", source.multiplicities)
+    write_interpolation(group, source.interpolation_data, len(source.energies))
 
 
 def write_fission(group, ace):

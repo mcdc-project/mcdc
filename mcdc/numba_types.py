@@ -288,6 +288,8 @@ nbody_distribution = into_dtype([
     ('pdf_ID', int64),
     ('number_particles', int64),
     ('total_mass_ratio', float64),
+    ('atomic_weight_ratio', float64),
+    ('q_value', float64),
     ('ID', int64),
     ('base_ID', int64),
 ])
@@ -690,7 +692,7 @@ neutron_fission_reaction = into_dtype([
 ])
 
 neutron_inelastic_scattering_reaction = into_dtype([
-    ('multiplicity', int64),
+    ('multiplicity_data_ID', int64),
     ('mu_ID', int64),
     ('spectrum_ID', int64),
     ('ID', int64),

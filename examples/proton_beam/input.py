@@ -7,7 +7,7 @@ simulation = mcdc.Simulation("proton_beam_test")
 # Set model
 # ======================================================================================
 
-# Set materials
+# MCDC_LIB must contain proton data for Si28, including stopping powers.
 material_density = 2.33  # g/cm^3
 molar_mass = 28.085
 atom_density = material_density * 1e-24 * 1 / molar_mass * 6.022e23

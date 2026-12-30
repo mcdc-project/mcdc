@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="392" viewBox="0 0 960 392"
+     role="img" aria-labelledby="title description" font-family="Arial, sans-serif"
+     font-size="19" fill="#18354a">
+  <title id="title">FNG/TUD SiC detector arrangement</title>
+  <desc id="description">Schematic side view. Neutrons from a D–T source enter a silicon
+    carbide block. One NE213 detector is shown at P1 with its 50 cm light guide extending
+    above the block. Dashed outlines mark alternative positions P2 through P4.
+    Detector depths from the source-facing surface are 12.70, 27.94, 43.18 and 58.42 cm.</desc>
+  <rect width="960" height="392" fill="white"/>
+  <text x="32" y="46" font-size="25" font-weight="bold">FNG/TUD SiC</text>
+  <text x="32" y="72" font-size="16" fill="#536b7a">Side view · not to scale</text>
+
+  <!-- Homogeneous block and measurement axis -->
+  <rect x="224" y="118" width="688" height="214" fill="#f4e8cb" stroke="#967337" stroke-width="2"/>
+  <text x="883" y="155" text-anchor="end" fill="#614b24" font-weight="bold">Silicon carbide block</text>
+  <path d="M297 225 H866" stroke="#997f4c" stroke-width="1.5" stroke-dasharray="8 6"/>
+
+  <!-- Incident neutrons -->
+  <g stroke="#cf5326" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M110 225 L272 170 M259 167 L272 170 L264 180"/>
+    <path d="M110 225 H300 M289 218 L300 225 L289 232"/>
+    <path d="M110 225 L272 280 M259 283 L272 280 L264 270"/>
+  </g>
+  <circle cx="110" cy="225" r="13" fill="#fbe5d9"/>
+  <circle cx="110" cy="225" r="8" fill="#cf5326"/>
+  <text x="110" y="168" text-anchor="middle" fill="#a63e18" font-weight="bold">D–T neutron source</text>
+
+  <!-- One detector and its light guide -->
+  <rect x="331" y="117" width="52" height="129" fill="white"/>
+  <rect x="336" y="24" width="42" height="180" fill="#bce6e7" stroke="#176777" stroke-width="2"/>
+  <rect x="336" y="204" width="42" height="42" fill="#096687" stroke="#144862" stroke-width="2"/>
+  <path d="M379 64 H428 M379 211 L420 170 H450" fill="none" stroke="#176777" stroke-width="1.8"/>
+  <text x="439" y="70">50 cm light guide</text>
+  <text x="461" y="176" font-weight="bold">NE213 detector</text>
+
+  <!-- Alternative detector positions -->
+  <g stroke="#426577" stroke-width="2" stroke-dasharray="6 4" fill="#f4e8cb">
+    <rect x="477" y="204" width="42" height="42"/>
+    <rect x="618" y="204" width="42" height="42"/>
+    <rect x="759" y="204" width="42" height="42"/>
+  </g>
+  <g text-anchor="middle" font-weight="bold">
+    <text x="357" y="282" fill="#096687">P1</text>
+    <text x="498" y="282">P2</text>
+    <text x="639" y="282">P3</text>
+    <text x="780" y="282">P4</text>
+  </g>
+  <g font-size="18" text-anchor="middle">
+    <text x="208" y="309" text-anchor="end" fill="#536b7a">Depth from front face</text>
+    <text x="357" y="309" fill="#096687">12.70 cm</text>
+    <text x="498" y="309">27.94 cm</text>
+    <text x="639" y="309">43.18 cm</text>
+    <text x="780" y="309">58.42 cm</text>
+    <text x="480" y="370">The detector and light guide move together, one position at a time.</text>
+  </g>
+</svg>

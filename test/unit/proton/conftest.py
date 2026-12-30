@@ -17,7 +17,7 @@ def neutron_library(tmp_path):
     for mass in (1, 2):
         with h5py.File(tmp_path / f"neutron-H{mass}-293.6K.h5", "w") as file:
             file.attrs["format"] = "mcdc-data"
-            file.attrs["format-version"] = "0.1.0"
+            file.attrs["format-version"] = "0.2.0"
             file["atomic-number"] = 1
             file["mass-number"] = mass
             file["atomic-weight-ratio"] = 1.0

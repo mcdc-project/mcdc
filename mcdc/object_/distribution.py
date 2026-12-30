@@ -785,6 +785,10 @@ class DistributionNBody(DistributionBase):
         Dimensionless outgoing-energy fractions in [0, 1] and their relative
         probability density. Transport scales a sampled fraction by the
         incident-energy-dependent maximum energy.
+    atomic_weight_ratio : float
+        Target-to-projectile mass ratio from the incident projectile library.
+    q_value : float
+        Parent reaction Q-value in eV.
     interpolations : int or sequence of int, optional
         Density interpolation laws, defaulting to linear.
     interpolation_boundaries : sequence of int, optional
@@ -798,6 +802,8 @@ class DistributionNBody(DistributionBase):
     pdf: DataTable
     number_particles: int
     total_mass_ratio: float64
+    atomic_weight_ratio: float64
+    q_value: float64
 
     def __init__(
         self,
@@ -806,6 +812,8 @@ class DistributionNBody(DistributionBase):
         values: ArrayLike,
         probabilities: ArrayLike,
         *,
+        atomic_weight_ratio: float,
+        q_value: float,
         interpolations=INTERPOLATION_LINEAR,
         interpolation_boundaries=None,
     ) -> None:
@@ -813,12 +821,14 @@ class DistributionNBody(DistributionBase):
 
         if not isinstance(number_particles, Integral) or number_particles < 3:
             raise ValueError("N-body phase space requires at least three particles")
-        if not np.isfinite(total_mass_ratio) or total_mass_ratio <= 1:
-            raise ValueError(
-                "N-body total mass ratio must be finite and greater than one"
-            )
+        if total_mass_ratio <= 1:
+            raise ValueError("N-body total mass ratio must be greater than one")
         self.number_particles = int(number_particles)
         self.total_mass_ratio = float64(total_mass_ratio)
+        if atomic_weight_ratio <= 0:
+            raise ValueError("N-body sampling requires a positive target mass ratio")
+        self.atomic_weight_ratio = float64(atomic_weight_ratio)
+        self.q_value = float64(q_value)
         value_array = np.asarray(values, dtype=float64)
         probability_array = np.asarray(probabilities, dtype=float64)
 

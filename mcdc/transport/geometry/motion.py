@@ -31,12 +31,15 @@ def get_move_idx(t, object_, data):
 
 
 @njit
-def get_translation(t, object_, data, idx=-1):
+def get_translation(t, object_, data):
     """Return cumulative translation in cm at simulation time ``t`` in seconds."""
-    # Get index if helper not provided
-    if idx < 0:
-        idx = get_move_idx(t, object_, data)
+    idx = get_move_idx(t, object_, data)
+    return get_translation_with_index(t, object_, data, idx)
 
+
+@njit
+def get_translation_with_index(t, object_, data, idx):
+    """Return cumulative translation using the known motion segment."""
     time_offset = object_["move_time_grid_offset"]
     translation_offset = object_["move_translations_offset"] + 3 * idx
     velocity_offset = object_["move_velocities_offset"] + 3 * idx

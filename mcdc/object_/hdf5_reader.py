@@ -12,6 +12,8 @@ from mcdc.constant import (
     INF,
     INTERPOLATION_LINEAR,
     INTERPOLATION_TYPE_BY_NAME,
+    NEUTRON_MASS,
+    PROTON_MASS,
     PARTICLE_ANY,
     PARTICLE_TYPE_BY_NAME,
     REFERENCE_FRAME_TYPE_BY_NAME,
@@ -43,13 +45,17 @@ def text(value):
     return value.decode("utf-8") if isinstance(value, bytes) else str(value)
 
 
-def check_format(file):
+def check_format(file, data_type):
     """Reject files whose format identity or schema version is unsupported."""
     name = text(file.attrs.get("format", ""))
     version = text(file.attrs.get("format-version", ""))
-    if name != "mcdc-data" or version != "0.1.0":
+    versions = ("0.2.0",)
+    if data_type in ("photon", "electron", "proton", "atoms"):
+        versions = ("0.1.0", "0.2.0")
+    if name != "mcdc-data" or version not in versions:
         raise ValueError(
-            f"{file.filename}: expected mcdc-data 0.1.0, found {name!r} {version!r}"
+            f"{file.filename}: expected mcdc-data {' or '.join(versions)} "
+            f"for {data_type}, found {name!r} {version!r}"
         )
 
 
@@ -316,6 +322,34 @@ def read_data(group):
 # ======================================================================================
 
 
+def read_nbody_parameters(group):
+    """Read the LAW 66 target-to-projectile mass ratio and reaction Q-value (eV)."""
+    # TODO: Track the official data library update in an Issue. Remove this
+    # temporary in-memory fix once N-body groups contain both fields.
+    legacy_proton = text(group.attrs["type"]) == "N-body"
+    if "atomic-weight-ratio" in group:
+        mass_ratio = group["atomic-weight-ratio"][()]
+    else:
+        target = group.file
+        field = "atomic_weight_ratio" if legacy_proton else "atomic-weight-ratio"
+        mass_ratio = target[field][()]
+        # Only the proton projectile library includes the target radiation length.
+        if legacy_proton or "radiation-length" in target:
+            mass_ratio = mass_ratio * NEUTRON_MASS / PROTON_MASS
+
+    if "Q-value" in group:
+        q_value = group["Q-value"][()]
+    else:
+        reaction = group.parent
+        while reaction.name != "/" and "Q-value" not in reaction:
+            reaction = reaction.parent
+        q_value = reaction["Q-value"][()]
+        if legacy_proton:
+            q_value *= 1e6  # Legacy reaction Q-values are in MeV.
+
+    return {"atomic_weight_ratio": mass_ratio, "q_value": q_value}
+
+
 def read_distribution(group):
     """Load an angle, energy, or correlated energy-angle distribution.
 
@@ -376,6 +410,7 @@ def read_distribution(group):
             density.y,
             interpolations=density.interpolations,
             interpolation_boundaries=density.interpolation_boundaries,
+            **read_nbody_parameters(group),
         )
     if kind in ("kalbach-mann", "energy-angle-table"):
         return read_correlated_distribution(group, kind)

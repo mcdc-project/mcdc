@@ -209,7 +209,7 @@ class Element(MCDCObject):
         }
         # Read target identity and construct the category-specific objects.
         with h5py.File(path, "r") as file:
-            check_format(file)
+            check_format(file, "electron")
             self._load_properties(file)
             grid = read_xs_energy_grid(file)
             self.electron_xs_energy_grid = grid
@@ -266,7 +266,7 @@ class Element(MCDCObject):
         file_name = f"photon-{element_name}.h5"
         file = h5py.File(f"{dir_name}/{file_name}", "r")
 
-        check_format(file)
+        check_format(file, "photon")
         self._load_properties(file)
         photon = file
 
@@ -389,7 +389,7 @@ class Element(MCDCObject):
         if not os.path.isfile(path):
             return
         with h5py.File(path, "r") as file:
-            check_format(file)
+            check_format(file, "atoms")
             if self.name in file:
                 record = file[self.name]
                 self._load_properties(record)

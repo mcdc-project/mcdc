@@ -28,7 +28,7 @@ import numpy as np
 
 
 FORMAT = "mcdc-data"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 INTERPOLATION_LAWS = {"histogram", "linear", "semilog-x", "semilog-y", "log"}
 PROBABILITY_TOLERANCE = 1.0e-6
 PROBABILITY_ACCEPTANCE_TOLERANCE = 1.0e-5

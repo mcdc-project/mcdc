@@ -7,7 +7,9 @@
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
 # documentation root, use os.path.abspath to make it absolute, like shown here.
+import json
 import os
+import re
 import sys
 
 #
@@ -66,6 +68,30 @@ html_favicon = "../../assets/mcdc-favicon.svg"
 # Read the Docs provides the active version slug during hosted builds. Use the
 # development docs as the local-build default.
 docs_version = os.environ.get("READTHEDOCS_VERSION", "dev")
+
+# Use the switcher shipped with this checkout, even when the hosted navigation
+# reads the latest version list from the development site.
+vvp_tag = "vvp-dev"
+if docs_version == "stable":
+    with open(os.path.join(HERE, "_static", "switcher.json")) as file:
+        stable = next(item for item in json.load(file) if item["version"] == "stable")
+    vvp_tag = "v" + stable["name"].split()[0]
+elif re.fullmatch(r"v\d+\.\d+\.\d+", docs_version):
+    vvp_tag = docs_version
+
+
+def set_vvp_asset_links(app, docname, source):
+    if docname.startswith("project/vvp/"):
+        source[0] = source[0].replace(
+            "releases/download/vvp-dev/", f"releases/download/{app.config.vvp_tag}/"
+        )
+
+
+def setup(app):
+    app.add_config_value("vvp_tag", vvp_tag, "env")
+    app.connect("source-read", set_vvp_asset_links)
+
+
 switcher_json_url = (
     "https://mcdc.readthedocs.io/en/dev/_static/switcher.json"
     if os.environ.get("READTHEDOCS") == "True"

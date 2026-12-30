@@ -84,7 +84,7 @@ def write_photon_library(
 
     with h5py.File(path, "w") as file:
         file.attrs["format"] = "mcdc-data"
-        file.attrs["format-version"] = "0.1.0"
+        file.attrs["format-version"] = "0.2.0"
         file["atomic-number"] = np.int64(atomic_number)
 
         photon = file
@@ -249,7 +249,7 @@ def write_photon_library(
 
         # The shared atomic collection is independent of the projectile file.
         with h5py.File(path.parent / "atoms.h5", "a") as atoms:
-            atoms.attrs["format"], atoms.attrs["format-version"] = "mcdc-data", "0.1.0"
+            atoms.attrs["format"], atoms.attrs["format-version"] = "mcdc-data", "0.2.0"
             symbol = path.stem.removeprefix("photon-")
             if symbol in atoms:
                 del atoms[symbol]
@@ -272,7 +272,7 @@ def write_electron_bremsstrahlung(path, brems_spectrum=False, atomic_number=82):
     """
     with h5py.File(path, "w") as file:
         file.attrs["format"] = "mcdc-data"
-        file.attrs["format-version"] = "0.1.0"
+        file.attrs["format-version"] = "0.2.0"
         file["atomic-number"] = np.int64(atomic_number)
         file.create_dataset("xs-energy-grid", data=np.array(ENERGY_GRID)).attrs[
             "unit"

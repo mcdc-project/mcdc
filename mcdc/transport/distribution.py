@@ -146,44 +146,8 @@ def _sample_distribution(E, distribution, rng_state, simulation, data, scale):
 
 
 @njit
-def sample_correlated_distribution(
-    E, distribution, rng_state, simulation, data, atomic_weight_ratio=None, q_value=None
-):
-    """Sample outgoing energy and cosine in the distribution's reference frame.
-
-    N-body phase space requires the target-to-projectile mass ratio and the
-    reaction Q-value in eV to set its maximum outgoing COM energy.
-    """
-    return _sample_correlated_distribution(
-        E,
-        distribution,
-        rng_state,
-        simulation,
-        data,
-        False,
-        atomic_weight_ratio,
-        q_value,
-    )
-
-
-@njit
-def sample_correlated_distribution_with_scale(
-    E, distribution, rng_state, simulation, data, atomic_weight_ratio=None, q_value=None
-):
-    """Sample a joint law with outgoing-energy support scaling.
-
-    N-body's physical scale uses the supplied target mass ratio and Q-value;
-    its tabulated coordinate is always a dimensionless energy fraction.
-    """
-    return _sample_correlated_distribution(
-        E, distribution, rng_state, simulation, data, True, atomic_weight_ratio, q_value
-    )
-
-
-@njit
-def _sample_correlated_distribution(
-    E, distribution, rng_state, simulation, data, scale, atomic_weight_ratio, q_value
-):
+def sample_correlated_distribution(E, distribution, rng_state, simulation, data):
+    """Sample outgoing energy and cosine in the distribution's reference frame."""
     distribution = resolve_mixture(E, distribution, rng_state, simulation, data)
     distribution_type = distribution["sub_type"]
     ID = distribution["sub_ID"]
@@ -197,21 +161,12 @@ def _sample_correlated_distribution(
         return sample_table_energy_angle(E, rng_state, table, data)
 
     elif distribution_type == DISTRIBUTION_N_BODY:
-        if atomic_weight_ratio is None or q_value is None:
-            raise ValueError(
-                "N-body sampling requires target mass ratio and reaction Q-value"
-            )
-        if (
-            not math.isfinite(atomic_weight_ratio)
-            or atomic_weight_ratio <= 0
-            or not math.isfinite(q_value)
-        ):
-            raise ValueError("Invalid N-body target mass ratio or reaction Q-value")
         nbody = simulation["nbody_distributions"][ID]
         fraction, _ = sample_density_with_interval(
             nbody["pdf_ID"], rng.lcg(rng_state), simulation, data
         )
-        available = atomic_weight_ratio / (atomic_weight_ratio + 1.0) * E + q_value
+        A = nbody["atomic_weight_ratio"]
+        available = A / (A + 1.0) * E + nbody["q_value"]
         maximum = (1.0 - 1.0 / nbody["total_mass_ratio"]) * max(0.0, available)
         E_out = fraction * maximum
         mu = sample_isotropic_cosine(rng_state)
@@ -604,7 +559,7 @@ def sample_flat_density(xi, values, pdf, cdf, laws):
 
 
 @njit
-def sample_kalbach_mann(E, rng_state, kalbach_mann, data, simulation=None):
+def sample_kalbach_mann(E, rng_state, kalbach_mann, data, simulation):
     """Sample unit-base outgoing energy and its conditional Kalbach-Mann angle."""
     grid = mcdc_get.kalbach_mann_distribution.energy_all(kalbach_mann, data)
     offsets = mcdc_get.kalbach_mann_distribution.offset_all(kalbach_mann, data)
@@ -644,7 +599,7 @@ def sample_kalbach_mann(E, rng_state, kalbach_mann, data, simulation=None):
     )
 
     # Parameter Data can be constant, polynomial, or independently tabulated.
-    if simulation is not None and kalbach_mann["N_precompound_table"] > 0:
+    if kalbach_mann["N_precompound_table"] > 0:
         ID = mcdc_get.kalbach_mann_distribution.precompound_table_IDs(
             selected, kalbach_mann, data
         )

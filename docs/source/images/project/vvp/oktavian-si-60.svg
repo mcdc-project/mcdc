@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="422" viewBox="0 0 960 422"
+     role="img" aria-labelledby="title description" font-family="Arial, sans-serif"
+     font-size="19" fill="#18354a">
+  <title id="title">OKTAVIAN Si-60 neutron leakage</title>
+  <desc id="description">Deuterons strike a tritium target at the center of a 60 cm silicon
+    sphere. The detector axis is 55 degrees from the beam direction.
+    Neutrons pass through a collimator to an NE-218 detector about 11 m from the target.</desc>
+  <rect width="960" height="422" fill="white"/>
+  <text x="32" y="46" font-size="25" font-weight="bold">OKTAVIAN Si-60 neutron leakage</text>
+  <text x="32" y="72" font-size="16" fill="#536b7a">Section through the beam and detector axes · not to scale</text>
+
+  <!-- Silicon shell with a central cavity and beam duct -->
+  <circle cx="230" cy="216" r="111" fill="#f4e8cb" stroke="#967337" stroke-width="3"/>
+  <circle cx="230" cy="216" r="37" fill="white" stroke="#967337" stroke-width="2"/>
+  <g transform="translate(230 216) rotate(-55)">
+    <path d="M-113 -10 H-35 V10 H-113" fill="white"/>
+    <path d="M-111 -10 H-35 M-111 10 H-35" fill="none" stroke="#536b7a" stroke-width="2"/>
+    <path d="M-185 0 H-15 M-26 -6 L-15 0 L-26 6" fill="none" stroke="#cf5326"
+          stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M0 0 H100" stroke="#cf5326" stroke-dasharray="5 5" stroke-width="1.8"/>
+  </g>
+  <g text-anchor="middle" fill="#a63e18" font-weight="bold">
+    <text x="79" y="294">Deuteron</text>
+    <text x="79" y="317">beam</text>
+  </g>
+  <path d="M230 216 H834" stroke="#536b7a" stroke-width="1.6" stroke-dasharray="7 6"/>
+  <path d="M286 216 A56 56 0 0 0 262.12 170.13" fill="none" stroke="#18354a" stroke-width="1.8"/>
+  <text x="297" y="185" text-anchor="middle" font-weight="bold">55°</text>
+  <circle cx="230" cy="216" r="8" fill="#cf5326"/>
+  <path d="M225 209 L171 130 H88" fill="none" stroke="#a63e18" stroke-width="1.6"/>
+  <text x="32" y="119" font-size="18" font-weight="bold" fill="#a63e18">D–T source</text>
+  <path d="M277 292 L326 349 H351" fill="none" stroke="#967337" stroke-width="1.8"/>
+  <text x="362" y="355" fill="#614b24" font-weight="bold">Silicon sphere · 60 cm diameter</text>
+
+  <!-- Neutron pre-collimator and unobstructed line of sight -->
+  <path d="M425 168 H587 V198 H425 Z M425 264 H587 V234 H425 Z"
+        fill="#cbd6dd" stroke="#536b7a" stroke-width="2"/>
+  <path d="M425 168 H448 V198 H425 Z M425 264 H448 V234 H425 Z" fill="#536b7a"/>
+  <text x="506" y="123" text-anchor="middle" font-weight="bold">Neutron pre-collimator</text>
+  <text x="506" y="148" text-anchor="middle" font-size="17">5.5–6.6 m from target</text>
+  <path d="M242 216 H809 M798 209 L809 216 L798 223" stroke="#cf5326" stroke-width="2.8"
+        fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Downstream shield and NE-218 detector -->
+  <path d="M657 161 H731 V204 L657 199 Z M657 271 H731 V228 L657 233 Z"
+        fill="#cbd6dd" stroke="#536b7a" stroke-width="2"/>
+  <text x="694" y="299" text-anchor="middle" font-size="17">Shielding</text>
+  <rect x="817" y="176" width="34" height="80" fill="#096687" stroke="#144862" stroke-width="2"/>
+  <text x="834" y="123" text-anchor="middle" font-weight="bold">NE-218 detector</text>
+  <text x="834" y="148" text-anchor="middle" font-size="17">About 11 m from target</text>
+
+  <text x="480" y="400" text-anchor="middle" font-size="18">The NE-218 scintillator detects neutrons escaping from the silicon sphere.</text>
+</svg>

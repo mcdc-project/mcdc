@@ -30,7 +30,7 @@ def _write_elastic_library(path, transport, moments):
     """Supply distinct CDFs and a total XS twice the large-angle component."""
     with h5py.File(path, "w") as file:
         file.attrs["format"] = "mcdc-data"
-        file.attrs["format-version"] = "0.1.0"
+        file.attrs["format-version"] = "0.2.0"
         file["atomic-number"] = 1
         grid = np.array(ENERGIES)
         file["xs-energy-grid"] = grid

@@ -12,7 +12,12 @@ export MCDC_ACE_NEUTRON_LIB="/path/to/input/ace-library"
 python tools/data_library_generator/neutron/generate.py --ace-files 1002.10c 88223.10c 92240.10c
 ```
 
-Omit `--ace-files` to process all input files; use `--rewrite` to regenerate existing data or `--verbose` for reaction details.
+Omit `--ace-files` to process all input files.
+Use `--rewrite` to regenerate compatible files or `--verbose` for reaction details.
+
+The generator checks existing output files before applying `--rewrite`, so it cannot overwrite incompatible files.
+You can move those files aside before regenerating them or set `MCDC_LIB` to a new directory to keep the old library intact.
+
 See the [neutron preparation guide](../../../docs/source/user_guide/data_preparation/neutron.rst) for input-library conventions, temperature mapping, reaction selection, conversion behavior, validation, and the shared `--keep-going` and `--mpi` options.
 
 `generate.py` coordinates command-line options and output files using the [shared modules](../common/README.md).

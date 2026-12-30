@@ -5,8 +5,13 @@ import numpy as np
 import pytest
 
 import mcdc
-from mcdc.constant import NEUTRON_REACTION_TOTAL, NEUTRON_REACTION_FISSION
-from mcdc.object_.hdf5_reader import check_format, read_data, numbered_groups
+from mcdc.constant import (
+    NEUTRON_REACTION_TOTAL,
+    NEUTRON_REACTION_FISSION,
+    NEUTRON_REACTION_INELASTIC_SCATTERING,
+)
+from mcdc.object_.hdf5_reader import read_data, numbered_groups
+from mcdc.object_.nuclide import Nuclide
 from mcdc.transport.data import evaluate_data_clamped
 from mcdc.transport.physics.neutron import native
 
@@ -60,7 +65,7 @@ def library(tmp_path, monkeypatch):
     """Provide identity and projectile files without requiring downloaded ACE data."""
     monkeypatch.setenv("MCDC_LIB", str(tmp_path))
     with h5py.File(tmp_path / "neutron-H2-293.6K.h5", "w") as file:
-        file.attrs["format"], file.attrs["format-version"] = "mcdc-data", "0.1.0"
+        file.attrs["format"], file.attrs["format-version"] = "mcdc-data", "0.2.0"
         file["atomic-number"] = 1
         file["mass-number"], file["atomic-weight-ratio"] = 2, 1.9968
         file["fissionable"], file["excitation-level"] = True, 0
@@ -354,11 +359,72 @@ def test_delayed_neutron_groups_spectra_and_directions(
     assert np.all(np.array(times)[~delayed_mask] == 0.0)
 
 
+def test_unresolved_ace_multiplicity_requires_regeneration(library, prepare_simulation):
+    with h5py.File(library / "neutron-H2-293.6K.h5", "a") as file:
+        group = basic_reaction(file["reactions"], "reaction-5", "inelastic-scattering")
+        group.attrs["ENDF-MT"] = 5
+        group["multiplicity"] = 101
+    with pytest.raises(ValueError, match="MT 5.*101.*regenerate"):
+        prepare_library(prepare_simulation)
+
+
+def test_tabulated_inelastic_multiplicity(library, prepare_simulation):
+    """Production uses the mean, while collisions emit an integer number of neutrons."""
+    from mcdc import numba_types
+
+    with h5py.File(library / "neutron-H2-293.6K.h5", "a") as file:
+        group = basic_reaction(file["reactions"], "reaction-5", "inelastic-scattering")
+        group["Q-value"][()] = 0.0
+        table = group.create_group("multiplicity")
+        table.attrs["type"] = "table"
+        table["grid"], table["value"] = [1.0, 10.0, 100.0], [0.0, 1.0, 2.0]
+        interpolation(table)
+        group.create_group("angular-cosine-distribution").attrs["type"] = "isotropic"
+        spectrum = group.create_group("energy-distribution")
+        spectrum.attrs["type"] = "level-scattering"
+        spectrum["C1"], spectrum["C2"] = 0.0, 0.2
+
+    container, data = prepare_library(prepare_simulation)
+    simulation = container[0]
+    # Seeds 1 and 2 put the first draw on opposite sides of 0.5.
+    for energy, mean, seed, count in [
+        (1.0, 0.0, 1, 0),
+        (5.5, 0.5, 1, 1),
+        (5.5, 0.5, 2, 0),
+        (55.0, 1.5, 2, 1),
+        (55.0, 1.5, 1, 2),
+    ]:
+        particle = np.zeros(1, dtype=numba_types.particle)
+        particle[0]["E"], particle[0]["w"] = energy, 1.0
+        particle[0]["ux"], particle[0]["rng_seed"] = 1.0, seed
+        particle[0]["alive"] = True
+        for kind in (NEUTRON_REACTION_INELASTIC_SCATTERING, NEUTRON_REACTION_TOTAL):
+            production = native.neutron_production_xs(kind, particle, simulation, data)
+            assert production == pytest.approx(0.02 * mean)
+
+        interaction = np.zeros(1, dtype=numba_types.interaction_data)
+        simulation["bank_active"]["size"] = 0
+        native.sample_inelastic_scattering(
+            simulation["neutron_reactions"][0],
+            particle,
+            interaction,
+            simulation["nuclides"][0],
+            simulation,
+            data,
+        )
+        assert particle[0]["alive"] == (count > 0)
+        assert simulation["bank_active"]["size"] == max(0, count - 1)
+        assert interaction[0]["energy_deposition"] == pytest.approx(
+            energy * (1.0 - 0.2 * count)
+        )
+
+
 def test_multiple_spectra_are_alternatives_for_each_neutron(
     library, prepare_simulation
 ):
     """Even when multiplicity equals the spectrum count, probabilities select spectra."""
     from mcdc import numba_types
+    from mcdc.transport import rng
 
     with h5py.File(library / "neutron-H2-293.6K.h5", "a") as file:
         group = basic_reaction(file["reactions"], "n2n", "inelastic-scattering")
@@ -391,6 +457,8 @@ def test_multiple_spectra_are_alternatives_for_each_neutron(
     assert particle[0]["E"] == 2.0
     assert simulation["bank_active"]["size"] == 1
     assert simulation["bank_active"]["particle_data"][0]["E"] == 2.0
+    # Only the two child seeds advance the parent stream for a fixed count.
+    assert particle[0]["rng_seed"] == rng.lcg_(rng.lcg_(np.uint64(1234567)))
 
 
 def test_capture_q_value_is_already_ev(library, prepare_simulation):
@@ -414,6 +482,13 @@ def test_capture_q_value_is_already_ev(library, prepare_simulation):
     assert interaction[0]["energy_deposition"] == 2.0 * (5.0 + 2.0e6)
 
 
+def write_nbody(spectrum):
+    spectrum.attrs["type"] = "n-body"
+    spectrum["number-particles"], spectrum["total-mass-ratio"] = 3, 3.0
+    spectrum["value"], spectrum["pdf"] = [0.0, 1.0], [1.0, 1.0]
+    interpolation(spectrum, boundaries=(2,))
+
+
 @pytest.mark.parametrize("category", ["inelastic-scattering", "fission"])
 def test_nbody_reaction_energy_scale_and_com_transformation(
     library, prepare_simulation, category
@@ -434,10 +509,7 @@ def test_nbody_reaction_energy_scale_and_com_transformation(
             spectrum = group.create_group("energy-distribution")
         group["reference-frame"][()] = "COM"
         group["Q-value"][()] = -2.0
-        spectrum.attrs["type"] = "n-body"
-        spectrum["number-particles"], spectrum["total-mass-ratio"] = 3, 3.0
-        spectrum["value"], spectrum["pdf"] = [0.0, 1.0], [1.0, 1.0]
-        interpolation(spectrum, boundaries=(2,))
+        write_nbody(spectrum)
     container, data = prepare_library(prepare_simulation)
     simulation = container[0]
     nuclide = simulation["nuclides"][0]
@@ -482,8 +554,59 @@ def test_nbody_reaction_energy_scale_and_com_transformation(
     assert cosines[0] == pytest.approx(cosines[1])
 
 
+def test_nbody_projectile_mass_and_secondary_mixture(library, prepare_simulation):
+    from shutil import copyfile
+
+    from mcdc.constant import NEUTRON_MASS, PROTON_MASS
+
+    neutron_file = library / "neutron-H2-293.6K.h5"
+    proton_file = library / "proton-H2.h5"
+    copyfile(neutron_file, proton_file)
+    with h5py.File(neutron_file, "a") as file:
+        group = basic_reaction(file["reactions"], "inelastic", "inelastic-scattering")
+        group["reference-frame"][()] = "COM"
+        group["Q-value"][()] = -2.0
+        group["multiplicity"] = 1
+        write_nbody(group.create_group("energy-distribution"))
+
+    with h5py.File(proton_file, "a") as file:
+        file["atomic-weight-ratio"][()] = 2.1
+        file["radiation-length"] = 1.0
+        group = basic_reaction(file["reactions"], "capture", "capture")
+        group.attrs["ENDF-MT"] = 102
+        group["Q-value"][()] = 3.0
+        product = group["cross-products"].create_group("0")
+        product["particle"], product["reference-frame"] = "neutron", "COM"
+        product["decay-rate"] = np.inf
+        constant(product.create_group("yield"), 1.0)
+        mixture = product.create_group("angle-energy-distribution")
+        mixture.attrs["type"] = "mixture"
+        component = mixture.create_group("components/0")
+        constant(component.create_group("probability"), 1.0)
+        write_nbody(component.create_group("distribution"))
+
+    def configure(simulation):
+        simulation.settings.proton_transport.active = True
+        simulation.settings.condensed_interactions.proton = False
+
+    with pytest.warns(RuntimeWarning, match="conflicting atomic-weight-ratio"):
+        container, _ = prepare_simulation(
+            cells=[mcdc.Cell(fill=mcdc.Material(number_density={"H2": 0.02}))],
+            sources=[mcdc.Source(energy=5.0)],
+            configure=configure,
+        )
+    records = container[0]["nbody_distributions"]
+    ratios = {record["q_value"]: record["atomic_weight_ratio"] for record in records}
+    assert ratios == pytest.approx(
+        {-2.0: 1.9968, 3.0: 2.1 * NEUTRON_MASS / PROTON_MASS}
+    )
+
+
 @pytest.mark.parametrize("isotropic", [True, False])
-def test_elastic_angular_representations(library, prepare_simulation, isotropic):
+@pytest.mark.parametrize("energy, stationary", [(10.0, False), (14.8e6, True)])
+def test_elastic_angular_representations(
+    library, prepare_simulation, isotropic, energy, stationary
+):
     from mcdc import numba_types
 
     with h5py.File(library / "neutron-H2-293.6K.h5", "a") as file:
@@ -498,7 +621,7 @@ def test_elastic_angular_representations(library, prepare_simulation, isotropic)
     container, data = prepare_library(prepare_simulation)
     simulation = container[0]
     particle = np.zeros(1, dtype=numba_types.particle)
-    particle[0]["E"], particle[0]["w"] = 10.0, 1.0
+    particle[0]["E"], particle[0]["w"] = energy, 1.0
     particle[0]["ux"], particle[0]["rng_seed"] = 1.0, 1234567
     interaction = np.zeros(1, dtype=numba_types.interaction_data)
     native.sample_elastic_scattering(
@@ -509,10 +632,19 @@ def test_elastic_angular_representations(library, prepare_simulation, isotropic)
         simulation,
         data,
     )
-    assert 0.0 < particle[0]["E"] <= 10.0
-    direction = [particle[0][axis] for axis in ("ux", "uy", "uz")]
+    outgoing = particle[0]["E"]
+    assert 0.0 < outgoing <= energy
+    direction = np.array([particle[0][axis] for axis in ("ux", "uy", "uz")])
     assert np.linalg.norm(direction) == pytest.approx(1.0)
-    assert interaction[0]["energy_deposition"] == pytest.approx(10.0 - particle[0]["E"])
+    assert interaction[0]["energy_deposition"] == pytest.approx(energy - outgoing)
+
+    # Above the thermal threshold, the stationary target takes the recoil momentum.
+    if stationary:
+        A = simulation["nuclides"][0]["atomic_weight_ratio"]
+        recoil = np.array([np.sqrt(energy), 0.0, 0.0]) - np.sqrt(outgoing) * direction
+        assert outgoing + np.dot(recoil, recoil) / A == pytest.approx(
+            energy, rel=1.0e-12
+        )
 
 
 def test_target_thermal_velocity_uses_temperature():
@@ -527,8 +659,8 @@ def test_target_thermal_velocity_uses_temperature():
     squares = []
     beta_squared = 2.0 * NEUTRON_MASS / (2.0 * LIGHT_SPEED**2 * BOLTZMANN_K * 0.1)
     for _ in range(1000):
-        v_cold = np.array(native.sample_nucleus_velocity(2.0, 0.1, cold))
-        v_hot = np.array(native.sample_nucleus_velocity(2.0, 1200.0, hot))
+        v_cold = np.array(native.sample_nucleus_velocity(2.0, 0.1, 0.0, cold))
+        v_hot = np.array(native.sample_nucleus_velocity(2.0, 1200.0, 0.0, hot))
         np.testing.assert_allclose(v_hot, v_cold * np.sqrt(12000.0), rtol=1.0e-12)
         squares.append(np.dot(v_cold, v_cold) * beta_squared)
     assert np.mean(squares) == pytest.approx(2.0, abs=0.15)
@@ -557,25 +689,28 @@ def test_data_representations_keep_ev_units(tmp_path, kind, prepare_simulation):
     ) == pytest.approx(expected)
 
 
-def test_numeric_indices_and_format_validation(tmp_path):
+def test_numeric_indices(tmp_path):
     with h5py.File(tmp_path / "data.h5", "w") as file:
         for index in range(12):
             file.create_group(f"energy-spectrum-{index}")
         assert [group.name for group in numbered_groups(file, "energy-spectrum-")] == [
             f"/energy-spectrum-{i}" for i in range(12)
         ]
-        with pytest.raises(ValueError, match="expected mcdc-data"):
-            check_format(file)
-        file.attrs["format"], file.attrs["format-version"] = "mcdc-data", "0.1.0"
-        check_format(file)
-        file.attrs["format-version"] = "9.0.0"
-        with pytest.raises(ValueError, match="9.0.0"):
-            check_format(file)
 
 
-@pytest.mark.parametrize("category", ["fission", "inelastic-scattering"])
+def test_neutron_reader_rejects_old_format(library):
+    with h5py.File(library / "neutron-H2-293.6K.h5", "r+") as file:
+        file.attrs["format-version"] = "0.1.0"
+    with pytest.raises(ValueError, match="expected mcdc-data 0.2.0 for neutron"):
+        Nuclide("H2", 293.6).set_neutron_data(mcdc.Simulation())
+
+
+@pytest.mark.parametrize(
+    "category,tyr",
+    [("fission", 19), ("inelastic-scattering", 1), ("inelastic-scattering", 101)],
+)
 def test_ace_multiple_spectra_select_by_energy_in_both_reaction_categories(
-    library, prepare_simulation, category
+    library, prepare_simulation, category, tyr
 ):
     """The same converted mixture drives scattering and actual prompt emission."""
     from pathlib import Path
@@ -607,13 +742,16 @@ def test_ace_multiple_spectra_select_by_energy_in_both_reaction_categories(
         reaction_qvalue_block=SimpleNamespace(q_value=lambda index: 0.0),
         frame_and_multiplicity_block=SimpleNamespace(
             reference_frame=lambda index: ACEtk.ReferenceFrame.Laboratory,
-            multiplicity=lambda index: 1,
+            multiplicity=lambda index: tyr,
         ),
         angular_distribution_block=SimpleNamespace(
             angular_distribution_data=lambda index: ACEtk.continuous.FullyIsotropicDistribution()
         ),
         energy_distribution_block=SimpleNamespace(
-            energy_distribution_data=lambda index: source
+            energy_distribution_data=lambda index: source,
+            multiplicity_data=lambda index: ACEtk.continuous.TabulatedMultiplicity(
+                [2, 4], [1, 2], [1e-6, 5e-6, 1e-5, 1e-4], [1.0, 0.5, 1.0, 2.0]
+            ),
         ),
         fission_multiplicity_block=SimpleNamespace(
             has_prompt_and_total_fission_multiplicity=True,
@@ -634,6 +772,13 @@ def test_ace_multiple_spectra_select_by_energy_in_both_reaction_categories(
         )
     container, data = prepare_library(prepare_simulation)
     simulation = container[0]
+    if tyr > 100:
+        reaction = simulation["neutron_inelastic_scattering_reactions"][0]
+        for energy, expected in [(3.0, 1.0), (7.5, 0.75), (55.0, 1.5)]:
+            mean = native.neutron_inelastic_multiplicity(
+                energy, reaction, simulation, data
+            )
+            assert mean == pytest.approx(expected)
     sampler = (
         native.sample_fission
         if category == "fission"
