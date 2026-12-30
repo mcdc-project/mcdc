@@ -4,9 +4,7 @@
 Supercritical Infinite-Medium SHEM-361
 =======================================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → k-eigenvalue suite → Infinite-medium SHEM-361 variants → Supercritical
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/k_eigenvalue/cases/inf_shem361_supercritical>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/k_eigenvalue/cases/inf_shem361_supercritical>`_
 
 Problem setup
 -------------
@@ -27,14 +25,10 @@ Exercised features
 - Fission-source banking, population control, and inactive-cycle convergence.
 - Energy-dependent fundamental-mode tallying and multiplication-factor uncertainty estimation.
 
-Mathematical derivation
------------------------
+Reference solution
+------------------
 
-The supercritical case uses :math:`\alpha=1` in the following derivation.
-
-.. include:: ../../../_derivations/shem361_eigenvalue.inc
-
-The resulting reference multiplication factor is approximately 1.16018.
+The :ref:`SHEM-361 eigenvalue problem <vvp_shem361_eigenvalue_solution>` with the original capture data (:math:`\alpha=1`) gives a reference multiplication factor of approximately 1.16018.
 
 Results
 -------

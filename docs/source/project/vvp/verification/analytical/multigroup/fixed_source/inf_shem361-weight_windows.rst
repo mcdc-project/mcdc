@@ -4,9 +4,7 @@
 Steady-State Infinite-Medium SHEM-361 with Weight Windows
 =========================================================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → Fixed-source suite → Infinite-medium SHEM-361 variants → Steady-state with weight windows
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/fixed_source/cases/inf_shem361-weight_windows>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/fixed_source/cases/inf_shem361-weight_windows>`_
 
 Problem setup
 -------------
@@ -27,12 +25,10 @@ Exercised features
 - Particle splitting and weight roulette across energy groups.
 - Analytical-spectrum-derived importance mapping and weight conservation.
 
-Mathematical derivation
------------------------
+Weight-window construction
+--------------------------
 
-.. include:: ../../../_derivations/shem361_fixed.inc
-
-The resulting spectrum also defines the energy-dependent windows.
+The :ref:`steady-state SHEM-361 spectrum <vvp_shem361_steady_solution>` defines the energy-dependent windows.
 With :math:`\epsilon=10^{-3}` and :math:`w=2.5`,
 
 .. math::

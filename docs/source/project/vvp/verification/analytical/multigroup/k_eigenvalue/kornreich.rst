@@ -4,9 +4,7 @@
 Kornreich-Parsons Slab
 =========================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → k-eigenvalue suite → Finite-slab criticality problems → Kornreich-Parsons slab
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/k_eigenvalue/cases/kornreich>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/k_eigenvalue/cases/kornreich>`_
 
 Problem setup
 -------------

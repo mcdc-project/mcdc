@@ -4,9 +4,7 @@
 AZURV1
 ======
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → Fixed-source suite → AZURV1 variants → Base critical problem
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/fixed_source/cases/azurv1>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/fixed_source/cases/azurv1>`_
 
 Problem setup
 -------------
@@ -26,6 +24,8 @@ Exercised features
 - Instantaneous isotropic point-source sampling.
 - Capture, isotropic scattering, and prompt-fission branching at critical balance.
 - Space-time mesh-flux tallying.
+
+.. _vvp_azurv1_solution:
 
 Mathematical derivation
 -----------------------

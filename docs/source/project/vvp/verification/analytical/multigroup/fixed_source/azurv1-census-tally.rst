@@ -4,9 +4,7 @@
 AZURV1 with Census-Based Tallying
 ====================================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → Fixed-source suite → AZURV1 variants → Census-based tallying
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/fixed_source/cases/azurv1-census-tally>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/fixed_source/cases/azurv1-census-tally>`_
 
 Problem setup
 -------------
@@ -26,14 +24,11 @@ Exercised features
 - Interval-local time-tally allocation and indexing.
 - Recombination and normalization of independently accumulated tally segments.
 
-Mathematical derivation
------------------------
+Reference solution
+------------------
 
-The tally segmentation does not change the physical equation, so the reference uses :math:`c=1` in the uninterrupted critical solution derived below.
-
-.. include:: ../../../_derivations/azurv1.inc
-
-Each recombined MC/DC bin is compared directly with the corresponding double integral, including bins on both sides of every census boundary.
+Each recombined tally bin is compared with the corresponding space-time integral of the :ref:`critical AZURV1 solution <vvp_azurv1_solution>` with :math:`c=1`.
+This comparison includes the bins on both sides of every census boundary.
 
 Results
 -------

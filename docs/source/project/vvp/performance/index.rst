@@ -4,5 +4,7 @@
 Performance
 ===========
 
-Performance studies characterize computational efficiency separately from numerical correctness and physical fidelity.
-This section will report problem and hardware configurations together with runtime, throughput, memory use, and parallel-scaling results when the performance suites mature.
+**Coming soon**
+
+This section will compare transport methods and codes on CPU and GPU systems using particle tracking rate, statistical precision, and figure of merit.
+Scaling plots will show how MC/DC performs as more nodes share a fixed workload (strong scaling) or each node handles the same amount of work (weak scaling).

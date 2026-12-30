@@ -4,9 +4,7 @@
 Subcritical Infinite-Medium SHEM-361
 =====================================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → k-eigenvalue suite → Infinite-medium SHEM-361 variants → Subcritical
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/k_eigenvalue/cases/inf_shem361_subcritical>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/k_eigenvalue/cases/inf_shem361_subcritical>`_
 
 Problem setup
 -------------
@@ -26,6 +24,8 @@ Exercised features
 - Reflecting boundaries for an effectively infinite homogeneous system.
 - Fission-source banking, population control, and inactive-cycle convergence.
 - Energy-dependent fundamental-mode tallying and multiplication-factor uncertainty estimation.
+
+.. _vvp_shem361_eigenvalue_solution:
 
 Mathematical derivation
 -----------------------

@@ -4,9 +4,7 @@
 Supercritical AZURV1
 ======================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → Fixed-source suite → AZURV1 variants → Supercritical medium
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/fixed_source/cases/azurv1_super>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/fixed_source/cases/azurv1_super>`_
 
 Problem setup
 -------------
@@ -23,12 +21,10 @@ Exercised features
 - Capture, isotropic scattering, and prompt-fission branching in a supercritical medium.
 - Space-time mesh-flux tallying over a growing particle population.
 
-Mathematical derivation
------------------------
+Reference solution
+------------------
 
-For the supercritical problem, the production ratio in the following derivation is :math:`c=1.1`.
-
-.. include:: ../../../_derivations/azurv1.inc
+The :ref:`AZURV1 solution <vvp_azurv1_solution>` uses the modified production ratio :math:`c=1.1` for this case.
 
 Results
 -------

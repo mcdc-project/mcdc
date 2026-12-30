@@ -4,9 +4,7 @@
 AZURV1 with Basic Variance Reduction
 ========================================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → Fixed-source suite → AZURV1 variants → Basic variance reduction
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/fixed_source/cases/azurv1-basic_techniques>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/fixed_source/cases/azurv1-basic_techniques>`_
 
 Problem setup
 -------------
@@ -25,14 +23,11 @@ Exercised features
 - Global weight roulette for low-weight particles.
 - Combined variance-reduction weight accounting.
 
-Mathematical derivation
------------------------
+Reference solution
+------------------
 
-The variance-reduction techniques do not change the expected transport equation, so the reference uses :math:`c=1` in the critical solution derived below.
-
-.. include:: ../../../_derivations/azurv1.inc
-
-Implicit capture, weighted emission, and roulette must reproduce these same bin-averaged expectations despite changing individual history weights and paths.
+The expected tally in each bin is the :ref:`critical AZURV1 solution <vvp_azurv1_solution>` with :math:`c=1`.
+Implicit capture, weighted emission, and roulette change individual particle weights and paths while preserving that expectation.
 
 Results
 -------

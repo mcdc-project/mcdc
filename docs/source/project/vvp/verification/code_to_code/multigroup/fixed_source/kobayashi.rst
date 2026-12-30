@@ -4,9 +4,7 @@
 Kobayashi Dog-Leg Transient
 ================================
 
-**VVP map:** :doc:`Verification <../../index>` → Code-to-code → Neutron suite → Kobayashi dog-leg transient
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/code_to_code/neutron/cases/kobayashi>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/code_to_code/multigroup/fixed_source/cases/kobayashi>`_
 
 Problem setup
 -------------
@@ -33,20 +31,12 @@ Exercised features
 - Large structured-mesh space-time flux tallying.
 - Global neutron-density tallying.
 
-Comparison data
----------------
+Sampling
+--------
 
-MC/DC and OpenMC use equivalent benchmark definitions and 30 batches at five particle levels.
 The configured particles per batch range from :math:`10^8` through :math:`10^{10}`, corresponding to :math:`3\times10^9` through :math:`3\times10^{11}` total histories.
-The large history counts are required to resolve particles that stream through the channel and reach remote regions.
-
-The archived OpenMC calculations are preserved in the associated Zenodo record.
-For each scored quantity, the arithmetic mean of the largest MC/DC and OpenMC arrays supplies the fixed normalization reference used at all sampling levels.
-
-Comparison derivation
----------------------
-
-.. include:: ../../_derivations/code_to_code.inc
+The large history counts help resolve particles that stream through the channel and reach remote regions.
+See the :ref:`suite comparison metrics <vvp_code_comparison_metrics>` for the normalization used at all sampling levels.
 
 Results
 -------
@@ -71,7 +61,7 @@ Results
 .. figure:: https://github.com/mcdc-project/mcdc/releases/download/vvp-dev/verification--code_to_code--neutron--reference--kobayashi_reference_flux.gif
    :alt: Animated fixed flux reference for the Kobayashi transient.
 
-   Fixed largest-sample reference formed by averaging the MC/DC and OpenMC flux estimates, shown through its orthogonal projections together with the corresponding reference neutron-density history.
+   Orthogonal projections of the reference flux and the corresponding neutron-density history.
 
 .. grid:: 1 2 2 2
    :gutter: 2
@@ -90,7 +80,6 @@ Results
 
          Spatial flux differences and neutron-density differences throughout the transient.
 
-The reference animation presents the common space-time solution against which the convergence metrics are normalized.
 The flux differences decrease cleanly at approximately the inverse-square-root rate across the five sampling levels.
 The density differences decrease through most of the campaign but fluctuate at the largest level, illustrating why the complete trend and spatial animations are more informative than any single scalar comparison.
 

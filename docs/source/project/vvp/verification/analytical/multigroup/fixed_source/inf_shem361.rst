@@ -4,9 +4,7 @@
 Steady-State Infinite-Medium SHEM-361
 ======================================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → Fixed-source suite → Infinite-medium SHEM-361 variants → Steady-state
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/fixed_source/cases/inf_shem361>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/fixed_source/cases/inf_shem361>`_
 
 Problem setup
 -------------
@@ -27,6 +25,8 @@ Exercised features
 - Isotropic mono-group source sampling.
 - Reflecting boundaries for an effectively infinite homogeneous medium.
 - Energy-resolved flux-spectrum tallying.
+
+.. _vvp_shem361_steady_solution:
 
 Mathematical derivation
 -----------------------

@@ -4,9 +4,7 @@
 AZURV1 with Time Censuses
 ==========================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → Fixed-source suite → AZURV1 variants → Time censuses
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/fixed_source/cases/azurv1-census>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/fixed_source/cases/azurv1-census>`_
 
 Problem setup
 -------------
@@ -25,14 +23,10 @@ Exercised features
 - Population control and particle redistribution between census intervals.
 - Source- and census-bank buffer management.
 
-Mathematical derivation
------------------------
+Reference solution
+------------------
 
-The census algorithm does not change the physical equation, so the reference uses :math:`c=1` in the uninterrupted critical solution derived below.
-
-.. include:: ../../../_derivations/azurv1.inc
-
-The resulting bin averages are evaluated across the census boundaries without modification.
+The :ref:`critical AZURV1 solution <vvp_azurv1_solution>` with :math:`c=1` gives the expected bin averages across every census boundary.
 
 Results
 -------

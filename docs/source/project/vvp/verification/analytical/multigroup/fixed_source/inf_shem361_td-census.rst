@@ -4,9 +4,7 @@
 Transient Infinite-Medium SHEM-361 with Time Censuses
 =======================================================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → Fixed-source suite → Infinite-medium SHEM-361 variants → Transient with time censuses
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/fixed_source/cases/inf_shem361_td-census>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/fixed_source/cases/inf_shem361_td-census>`_
 
 Problem setup
 -------------
@@ -26,12 +24,11 @@ Exercised features
 - Source- and census-bank buffer management.
 - Time-energy flux and total neutron-density tallies.
 
-Mathematical derivation
------------------------
+Reference solution
+------------------
 
-.. include:: ../../../_derivations/shem361_transient.inc
-
-The census times only partition particle execution and do not alter this continuous reference solution.
+The :ref:`transient SHEM-361 solution <vvp_shem361_transient_solution>` gives the flux and neutron density throughout the transient.
+Census times partition the simulation without changing the continuous reference solution.
 
 Results
 -------

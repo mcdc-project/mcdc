@@ -4,9 +4,7 @@
 Homogeneous One-Group Slab Criticality
 ======================================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → k-eigenvalue suite → Finite-slab criticality problems → Homogeneous one-group slab criticality
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/k_eigenvalue/cases/one_group_slab>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/k_eigenvalue/cases/one_group_slab>`_
 
 Problem setup
 -------------

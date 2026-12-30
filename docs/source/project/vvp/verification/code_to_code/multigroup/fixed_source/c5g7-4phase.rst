@@ -4,9 +4,7 @@
 C5G7 Four-Phase Transient
 ==========================
 
-**VVP map:** :doc:`Verification <../../index>` → Code-to-code → Neutron suite → C5G7 four-phase transient
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/code_to_code/neutron/cases/c5g7-4phase>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/code_to_code/multigroup/fixed_source/cases/c5g7-4phase>`_
 
 Problem setup
 -------------
@@ -33,20 +31,11 @@ Exercised features
 - Pin-pitch-resolved space-time fission-rate tallying.
 - Reflective symmetry and vacuum leakage boundaries.
 
-Comparison data
----------------
+Sampling
+--------
 
-MC/DC and OpenMC use equivalent benchmark definitions and 30 batches at five particle levels.
 The configured particles per batch range from :math:`10^5` through :math:`10^7`, corresponding to :math:`3\times10^6` through :math:`3\times10^8` total histories.
-The archived OpenMC results and benchmark definition are preserved in the associated Zenodo record.
-
-The fixed normalization field is the arithmetic mean of the largest MC/DC and OpenMC fission-rate arrays.
-All lower-sampling comparisons use that same field, preventing the reference itself from changing with particle count.
-
-Comparison derivation
----------------------
-
-.. include:: ../../_derivations/code_to_code.inc
+See the :ref:`suite comparison metrics <vvp_code_comparison_metrics>` for the normalization used at all sampling levels.
 
 Results
 -------
@@ -59,7 +48,7 @@ Results
 .. figure:: https://github.com/mcdc-project/mcdc/releases/download/vvp-dev/verification--code_to_code--neutron--reference--c5g7-4phase_reference_fission.gif
    :alt: Animated fixed fission-rate reference for the C5G7 four-phase transient.
 
-   Fixed largest-sample reference formed by averaging the MC/DC and OpenMC fission-rate estimates, shown through its orthogonal projections together with the integrated fission-rate history.
+   Orthogonal projections of the reference fission rate and its spatially integrated history.
 
 .. grid:: 1 2 2 2
    :gutter: 2
@@ -78,7 +67,6 @@ Results
 
          Spatial relative differences and their root-mean-square history.
 
-The reference animation presents the common space-time solution against which the convergence metrics are normalized.
 Both difference metrics decline with increasing histories at approximately the expected statistical rate.
 The animations show how the fission-rate field responds to the four independently moving rod banks and expose where the remaining MC/DC–OpenMC differences are concentrated at each time.
 

@@ -4,15 +4,13 @@
 AZURV1 with Weight Windows
 ==========================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → Fixed-source suite → AZURV1 variants → Weight windows
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/fixed_source/cases/azurv1-weight_windows>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/fixed_source/cases/azurv1-weight_windows>`_
 
 Problem setup
 -------------
 
 This case applies spatial weight windows to the critical :doc:`azurv1` transient.
-The target weight in each spatial cell is inversely shaped by the analytical flux averaged over the entire simulation interval from time zero through 20.
+The target weight in each spatial cell follows the normalized analytical flux averaged from time zero through 20.
 The target distribution is normalized, limited by a floor of :math:`10^{-3}`, and expanded into lower and upper bounds with a width factor of 2.5.
 
 The fixed time-averaged map deliberately uses one set of spatial windows throughout the transient.
@@ -27,13 +25,10 @@ Exercised features
 - Weight roulette below the lower weight bound.
 - Analytical-solution-derived importance mapping and weight conservation.
 
-Mathematical derivation
------------------------
+Weight-window construction
+--------------------------
 
-The weight windows do not change the expected transport equation, so the reference uses :math:`c=1` in the critical solution derived below.
-
-.. include:: ../../../_derivations/azurv1.inc
-
+The :ref:`critical AZURV1 solution <vvp_azurv1_solution>` with :math:`c=1` supplies the reference flux for the weight windows.
 The window construction first forms the full-time average
 
 .. math::

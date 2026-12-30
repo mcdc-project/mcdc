@@ -4,9 +4,7 @@
 Transient Infinite-Medium SHEM-361
 =====================================
 
-**VVP map:** :doc:`Verification <../../../index>` → Analytical → Neutron → Fixed-source suite → Infinite-medium SHEM-361 variants → Transient
-
-**Case files:** `MC/DC-VVP case folder <https://github.com/mcdc-project/mcdc-vvp/tree/dev/verification/analytical/neutron/fixed_source/cases/inf_shem361_td>`_
+`MC/DC-VVP case files <https://github.com/mcdc-project/mcdc-vvp/tree/ccc8019f89d3c6776e5306efff938e4dddbc00cf/verification/analytical/multigroup/fixed_source/cases/inf_shem361_td>`_
 
 Problem setup
 -------------
@@ -26,6 +24,8 @@ Exercised features
 - Delayed-neutron precursor creation, decay, and emission.
 - Logarithmically spaced time-energy flux tallies.
 - Total neutron-density tallying over the transient.
+
+.. _vvp_shem361_transient_solution:
 
 Mathematical derivation
 -----------------------
