@@ -81,7 +81,20 @@ elif re.fullmatch(r"v\d+\.\d+\.\d+", docs_version):
 
 
 def set_vvp_asset_links(app, docname, source):
-    if docname.startswith("project/vvp/"):
+    if not docname.startswith("project/vvp/"):
+        return
+
+    if app.config.vvp_tag == "vvp-dev":
+        # The rolling release still uses the previous verification suite paths.
+        source[0] = source[0].replace(
+            "verification--analytical--multigroup--",
+            "verification--analytical--neutron--",
+        )
+        source[0] = source[0].replace(
+            "verification--code_to_code--multigroup--fixed_source--",
+            "verification--code_to_code--neutron--",
+        )
+    else:
         source[0] = source[0].replace(
             "releases/download/vvp-dev/", f"releases/download/{app.config.vvp_tag}/"
         )
