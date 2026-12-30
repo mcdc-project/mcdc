@@ -8,7 +8,7 @@
 [![Coverage Status](https://coveralls.io/repos/github/mcdc-project/mcdc/badge.svg?branch=dev)](https://coveralls.io/github/mcdc-project/mcdc?branch=dev)
 [![Documentation Build](https://github.com/mcdc-project/mcdc/actions/workflows/docs_test.yml/badge.svg)](https://mcdc.readthedocs.io/)
 [![PyPI](https://img.shields.io/pypi/v/mcdc.svg)](https://pypi.org/project/mcdc/)
-[![DOI](https://joss.theoj.org/papers/10.21105/joss.06415/status.svg)](https://doi.org/10.21105/joss.06415)
+[![MC/DC DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.10576604.svg)](https://doi.org/10.5281/zenodo.10576604)
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
 
 MC/DC is an open-source, Python-based Monte Carlo radiation transport code that combines rapid methods development with scalable, high-performance execution on modern computing systems.
@@ -50,9 +50,10 @@ Complete documentation is available on [Read the Docs](https://mcdc.readthedocs.
 
 ## Citing
 
-If you use MC/DC in published work, please cite the following article:
+Please cite the Zenodo DOI for the [MC/DC version you used](https://zenodo.org/search?q=parent.id:10576604&sort=version&f=allversions:true).
+For general references to MC/DC, use the [DOI for all versions](https://doi.org/10.5281/zenodo.10576604).
 
-- J. P. Morgan et al. (2024). [*Monte Carlo / Dynamic Code (MC/DC): An accelerated Python package for fully transient neutron transport and rapid methods development*](https://doi.org/10.21105/joss.06415). *Journal of Open Source Software*, **9**(96), 6415.
+If you need a peer-reviewed reference, [Morgan et al. (2024)](https://doi.org/10.21105/joss.06415) describe MC/DC v0.9.1 and its neutron transport capabilities.
 
 ## Reporting Bugs and Issues
 
