@@ -92,9 +92,10 @@ Choose the path that best matches what you want to accomplish.
 .. admonition:: Recommended citation
    :class: tip
 
-   Morgan, Joanna Piper, et al. "Monte Carlo/Dynamic Code (MC/DC): An accelerated Python package for fully transient neutron transport and rapid methods development."
-   *Journal of Open Source Software* 9.96 (2024): 6415.
-   https://doi.org/10.21105/joss.06415
+   Please cite the Zenodo DOI for the `MC/DC version you used <https://zenodo.org/search?q=parent.id:10576604&sort=version&f=allversions:true>`_.
+   For general references to MC/DC, use the `DOI for all versions <https://doi.org/10.5281/zenodo.10576604>`_.
+
+   If you need a peer-reviewed reference, `Morgan et al. (2024) <https://doi.org/10.21105/joss.06415>`_ describe MC/DC v0.9.1 and its neutron transport capabilities.
 
 .. toctree::
    :hidden:

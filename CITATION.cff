@@ -4,6 +4,7 @@ version: 0.16.2
 date-released: '2026-12-30'
 license: BSD-3-Clause
 type: software
+doi: 10.5281/zenodo.10576604
 repository-code: 'https://github.com/mcdc-project/mcdc'
 url: 'https://mcdc.readthedocs.io/en/stable/'
 
@@ -11,8 +12,9 @@ abstract: >-
   MC/DC is a performant, scalable, and machine-portable Python-based Monte Carlo particle transport software currently developed in the Center for Advancing the Radiation Resilience of Electronics (CARRE).
 
 message: >-
-  Please cite the Zenodo archive for the MC/DC version used.
-  The JOSS article below describes MC/DC v0.9.1 and its neutron transport capabilities.
+  Please cite the Zenodo DOI for the MC/DC version you used.
+  For general references to MC/DC, use the DOI for all versions (https://doi.org/10.5281/zenodo.10576604).
+  If you need a peer-reviewed reference, Morgan et al. (2024) describe MC/DC v0.9.1 and its neutron transport capabilities.
 
 authors:
   - given-names: Ilham
@@ -161,73 +163,72 @@ keywords:
   - photon transport
   - proton transport
 
-preferred-citation:
-  type: article
-  title: >-
-    Monte Carlo / Dynamic Code (MC/DC): An accelerated Python package for
-    fully transient neutron transport and rapid methods development
-  journal: Journal of Open Source Software
-  year: 2024
-  volume: '9'
-  issue: '96'
-  start: '6415'
-  doi: 10.21105/joss.06415
-  authors:
-    - family-names: Morgan
-      given-names: Joanna Piper
-      orcid: 'https://orcid.org/0000-0003-1379-5431'
-    - family-names: Variansyah
-      given-names: Ilham
-      orcid: 'https://orcid.org/0000-0003-3426-7160'
-    - family-names: Pasmann
-      given-names: Samuel L.
-      orcid: 'https://orcid.org/0000-0003-1391-1471'
-    - family-names: Clements
-      given-names: Kayla B.
-      orcid: 'https://orcid.org/0000-0003-3358-5618'
-    - family-names: Cuneo
-      given-names: Braxton
-      orcid: 'https://orcid.org/0000-0002-6493-0990'
-    - family-names: Mote
-      given-names: Alexander
-      orcid: 'https://orcid.org/0000-0001-5099-0223'
-    - family-names: Goodman
-      given-names: Charles
-    - family-names: Shaw
-      given-names: Caleb
-    - family-names: Northrop
-      given-names: Jordan
-      orcid: 'https://orcid.org/0000-0003-0420-9699'
-    - family-names: Pankaj
-      given-names: Rohan
-      orcid: 'https://orcid.org/0009-0005-0445-9323'
-    - family-names: Lame
-      given-names: Ethan
-      orcid: 'https://orcid.org/0000-0001-7686-9755'
-    - family-names: Whewell
-      given-names: Benjamin
-      orcid: 'https://orcid.org/0000-0001-7826-5525'
-    - family-names: McClarren
-      given-names: Ryan G.
-      orcid: 'https://orcid.org/0000-0002-8342-6132'
-    - family-names: Palmer
-      given-names: Todd S.
-      orcid: 'https://orcid.org/0000-0003-3310-5258'
-    - family-names: Chen
-      given-names: Lizhong
-      orcid: 'https://orcid.org/0000-0001-5890-7121'
-    - family-names: Anistratov
-      given-names: Dmitriy Y.
-    - family-names: Kelley
-      given-names: C. T.
-    - family-names: Palmer
-      given-names: Camille J.
-      orcid: 'https://orcid.org/0000-0002-7573-4215'
-    - family-names: Niemeyer
-      given-names: Kyle E.
-      orcid: 'https://orcid.org/0000-0003-4425-7097'
-
 references:
+  - type: article
+    title: >-
+      Monte Carlo / Dynamic Code (MC/DC): An accelerated Python package for
+      fully transient neutron transport and rapid methods development
+    journal: Journal of Open Source Software
+    year: 2024
+    volume: '9'
+    issue: '96'
+    start: '6415'
+    doi: 10.21105/joss.06415
+    authors:
+      - family-names: Morgan
+        given-names: Joanna Piper
+        orcid: 'https://orcid.org/0000-0003-1379-5431'
+      - family-names: Variansyah
+        given-names: Ilham
+        orcid: 'https://orcid.org/0000-0003-3426-7160'
+      - family-names: Pasmann
+        given-names: Samuel L.
+        orcid: 'https://orcid.org/0000-0003-1391-1471'
+      - family-names: Clements
+        given-names: Kayla B.
+        orcid: 'https://orcid.org/0000-0003-3358-5618'
+      - family-names: Cuneo
+        given-names: Braxton
+        orcid: 'https://orcid.org/0000-0002-6493-0990'
+      - family-names: Mote
+        given-names: Alexander
+        orcid: 'https://orcid.org/0000-0001-5099-0223'
+      - family-names: Goodman
+        given-names: Charles
+      - family-names: Shaw
+        given-names: Caleb
+      - family-names: Northrop
+        given-names: Jordan
+        orcid: 'https://orcid.org/0000-0003-0420-9699'
+      - family-names: Pankaj
+        given-names: Rohan
+        orcid: 'https://orcid.org/0009-0005-0445-9323'
+      - family-names: Lame
+        given-names: Ethan
+        orcid: 'https://orcid.org/0000-0001-7686-9755'
+      - family-names: Whewell
+        given-names: Benjamin
+        orcid: 'https://orcid.org/0000-0001-7826-5525'
+      - family-names: McClarren
+        given-names: Ryan G.
+        orcid: 'https://orcid.org/0000-0002-8342-6132'
+      - family-names: Palmer
+        given-names: Todd S.
+        orcid: 'https://orcid.org/0000-0003-3310-5258'
+      - family-names: Chen
+        given-names: Lizhong
+        orcid: 'https://orcid.org/0000-0001-5890-7121'
+      - family-names: Anistratov
+        given-names: Dmitriy Y.
+      - family-names: Kelley
+        given-names: C. T.
+      - family-names: Palmer
+        given-names: Camille J.
+        orcid: 'https://orcid.org/0000-0002-7573-4215'
+      - family-names: Niemeyer
+        given-names: Kyle E.
+        orcid: 'https://orcid.org/0000-0003-4425-7097'
+
   - type: conference-paper
     title: >-
       Development of MC/DC: a performant, scalable, and portable
