@@ -90,7 +90,6 @@ Prepare the Release
    Add an entry only when upgrading requires users to take action.
    Identify the affected versions and workflows, describe the required changes, and verify the upgrade steps.
 #. If the release requires a newer Python version, add that version to the ``Python Compatibility Tests`` matrix in ``.github/workflows/python_compatibility.yml`` so it is tested during integration.
-#. Run targeted local checks for release-preparation changes that pull request CI does not cover.
 #. Run the applicable `MC/DC-VVP campaign <https://github.com/mcdc-project/mcdc-vvp>`_ with the release candidate and the corresponding MC/DC-VVP version.
    Process the completed suites and review their convergence, reference, and comparison results for unexpected behavior.
 #. Run ``python prepare_release.py`` in MC/DC-VVP to collect the processed PNG figures and GIF animations into its flat ``release/`` asset directory.
